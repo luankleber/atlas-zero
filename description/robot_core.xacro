@@ -1,82 +1,139 @@
 <?xml version="1.0"?>
-<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
-    <xacro:include filename="inertial_macros.xacro" />
 
-    <!-- ==================== MATERIALS ====================  -->
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
+    <!-- ==================== MATERIALS ==================== -->
+
     <material name="white">
         <color rgba="1 1 1 1"/>
     </material>
-    <material name='"orange"'>
-        <color rgba="1 0.5 0 1"/>
-    </material>
-    <material name="blue">
-        <color rgba="0 0 1 1"/>
-    </material>
+
     <material name="black">
         <color rgba="0 0 0 1"/>
     </material>
+
+    <material name="orange">
+        <color rgba="1 0.5 0 1"/>
+    </material>
+
+    <material name="blue">
+        <color rgba="0 0 1 1"/>
+    </material>
+
     <material name="red">
         <color rgba="1 0 0 1"/>
     </material>
 
-    <!-- ==================== BASE LINK ====================  -->
-    <link name="base_link">
-    </link>
 
-    <!-- ==================== CHASSIS LINK ====================  -->
+    <!-- ==================== BASE LINK ==================== -->
+
+    <link name="base_link"/>
+
+
+    <!-- ==================== CHASSIS ==================== -->
+
     <joint name="chassis_joint" type="fixed">
         <parent link="base_link"/>
         <child link="chassis"/>
-        <origin xyz="-0.1 0 0" rpy="0 0 0"/>
+        <origin xyz="0 0 0" rpy="0 0 0"/>
     </joint>
 
     <link name="chassis">
+
         <visual>
-            <origin xyz="0.15 0 0.075"/>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <box size="0.3 0.3 0.15"/>
+                <mesh filename="package://atlas-zero/meshes/robo.stl"/>
+                
             </geometry>
-            <material name="white"/>
         </visual>
+
         <collision>
-            <origin xyz="0.15 0 0.075"/>
+            <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <box size="0.3 0.3 0.15"/>
+                <mesh filename="package://atlas-zero/meshes/robo.stl"/>
             </geometry>
         </collision>
-        <xacro:inertial_box mass="0.5" x="0.3" y="0.3" z="0.015">
-            <origin xyz="0.15 0 0.075" rpy="0 0 0"/>
-        </xacro:inertial_box>
+
+        <inertial>
+            <origin
+                xyz="-0.0562355009846188 -0.300154933408824 0.118687571314572"
+                rpy="0 0 0"/>
+
+            <mass value="26.7434484809173"/>
+
+            <inertia
+                ixx="0.795415126198943"
+                ixy="-0.000263472023748331"
+                ixz="0.0506241774575508"
+                iyy="0.929716144490734"
+                iyz="2.73662648690521E-05"
+                izz="1.39258311596035"/>
+        </inertial>
+
     </link>
 
     <gazebo reference="chassis">
         <material>Gazebo/White</material>
     </gazebo>
 
-    <!-- ==================== LEFT WHEEL LINK ====================  -->
+
+    <!-- ==================== CAMERA ==================== -->
+
+    <link name="camera_link"/>
+
+    <joint name="camera_joint" type="fixed">
+        <parent link="chassis"/>
+        <child link="camera_link"/>
+
+        <origin
+            xyz="-0.098635 -0.433695 0.540545"
+            rpy="0 0 0"/>
+    </joint>
+
+    <!-- ==================== REAR LEFT WHEEL ==================== -->
+
     <link name="left_wheel">
+
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <mesh filename="package://atlas-zero/meshes/roda_2_e.stl"/>
             </geometry>
-            <material name="black"/>
         </visual>
+
         <collision>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <mesh filename="package://atlas-zero/meshes/roda_2_e.stl"/>
             </geometry>
         </collision>
-        <xacro:inertial_cylinder mass="0.1" radius="0.05" length="0.04">
-            <origin xyz="0 0 0" rpy="0 0 0"/>
-        </xacro:inertial_cylinder>
+
+        <inertial>
+            <origin xyz="2.3787E-14 -1.3808E-15 0.046216"
+                    rpy="0 0 0"/>
+
+            <mass value="9.239"/>
+
+            <inertia
+                ixx="0.058197"
+                ixy="-2.659E-32"
+                ixz="2.1678E-16"
+                iyy="0.058197"
+                iyz="-1.2942E-18"
+                izz="0.068765"/>
+        </inertial>
+
     </link>
 
     <joint name="left_wheel_joint" type="continuous">
         <parent link="base_link"/>
         <child link="left_wheel"/>
-        <origin xyz="0 0.175 0" rpy="-${pi/2} 0 0"/>
+
+        <origin
+            xyz="-0.21956 0.05 -0.048837"
+            rpy="1.5708 0 3.1416"/>
+
         <axis xyz="0 0 1"/>
     </joint>
 
@@ -84,30 +141,50 @@
         <material>Gazebo/Black</material>
     </gazebo>
 
-    <!-- ==================== RIGHT WHEEL LINK ====================  -->
+
+    <!-- ==================== REAR RIGHT WHEEL ==================== -->
+
     <link name="right_wheel">
+
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <mesh filename="package://atlas-zero/meshes/roda_2_d.stl"/>
             </geometry>
-            <material name="black"/>
         </visual>
+
         <collision>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <mesh filename="package://atlas-zero/meshes/roda_2_d.stl"/>
             </geometry>
         </collision>
-        <xacro:inertial_cylinder mass="0.1" radius="0.05" length="0.04">
-            <origin xyz="0 0 0" rpy="0 0 0"/>
-        </xacro:inertial_cylinder>
+
+        <inertial>
+            <origin xyz="2.3176E-14 -1.2976E-15 0.091216"
+                    rpy="0 0 0"/>
+
+            <mass value="9.239"/>
+
+            <inertia
+                ixx="0.058197"
+                ixy="-1.6456E-34"
+                ixz="1.4345E-16"
+                iyy="0.058197"
+                iyz="-6.6212E-34"
+                izz="0.068765"/>
+        </inertial>
+
     </link>
 
     <joint name="right_wheel_joint" type="continuous">
         <parent link="base_link"/>
         <child link="right_wheel"/>
-        <origin xyz="0 -0.175 0" rpy="${pi/2} 0 0"/>
+
+        <origin
+            xyz="-0.21956 -0.605 -0.048837"
+            rpy="1.5708 0 0"/>
+
         <axis xyz="0 0 -1"/>
     </joint>
 
@@ -115,30 +192,50 @@
         <material>Gazebo/Black</material>
     </gazebo>
 
-    <!-- ==================== ADDITIONAL LEFT WHEEL LINK ====================  -->
+
+    <!-- ==================== FRONT LEFT WHEEL ==================== -->
+
     <link name="left_front_wheel">
+
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <mesh filename="package://atlas-zero/meshes/roda_1_e.stl"/>
             </geometry>
-            <material name="black"/>
         </visual>
+
         <collision>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <mesh filename="package://atlas-zero/meshes/roda_1_e.stl"/>
             </geometry>
         </collision>
-        <xacro:inertial_cylinder mass="0.1" radius="0.05" length="0.04">
-            <origin xyz="0 0 0" rpy="0 0 0"/>
-        </xacro:inertial_cylinder>
+
+        <inertial>
+            <origin xyz="2.3259E-14 -1.2698E-15 0.046216"
+                    rpy="0 0 0"/>
+
+            <mass value="9.239"/>
+
+            <inertia
+                ixx="0.058197"
+                ixy="-8.6185E-33"
+                ixz="1.4078E-16"
+                iyy="0.058197"
+                iyz="-1.0776E-19"
+                izz="0.068765"/>
+        </inertial>
+
     </link>
 
     <joint name="left_front_wheel_joint" type="continuous">
         <parent link="base_link"/>
         <child link="left_front_wheel"/>
-        <origin xyz="0.2 0.175 0" rpy="-${pi/2} 0 0"/>
+
+        <origin
+            xyz="0.17651 0.05 -0.048837"
+            rpy="1.5708 -0.0076175 3.1416"/>
+
         <axis xyz="0 0 1"/>
     </joint>
 
@@ -146,67 +243,55 @@
         <material>Gazebo/Black</material>
     </gazebo>
 
-    <!-- ==================== ADDITIONAL RIGHT WHEEL LINK ====================  -->
+
+    <!-- ==================== FRONT RIGHT WHEEL ==================== -->
+
     <link name="right_front_wheel">
+
         <visual>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <mesh filename="package://atlas-zero/meshes/roda_1_d.stl"/>
             </geometry>
-            <material name="black"/>
         </visual>
+
         <collision>
             <origin xyz="0 0 0" rpy="0 0 0"/>
             <geometry>
-                <cylinder radius="0.05" length="0.04"/>
+                <mesh filename="package://atlas-zero/meshes/roda_1_d.stl"/>
             </geometry>
         </collision>
-        <xacro:inertial_cylinder mass="0.1" radius="0.05" length="0.04">
-            <origin xyz="0 0 0" rpy="0 0 0"/>
-        </xacro:inertial_cylinder>
+
+        <inertial>
+            <origin xyz="2.3176E-14 -1.2906E-15 0.091216"
+                    rpy="0 0 0"/>
+
+            <mass value="9.239"/>
+
+            <inertia
+                ixx="0.058197"
+                ixy="-1.6456E-34"
+                ixz="1.4344E-16"
+                iyy="0.058197"
+                iyz="1.8418E-34"
+                izz="0.068765"/>
+        </inertial>
+
     </link>
 
     <joint name="right_front_wheel_joint" type="continuous">
         <parent link="base_link"/>
         <child link="right_front_wheel"/>
-        <origin xyz="0.2 -0.175 0" rpy="${pi/2} 0 0"/>
+
+        <origin
+            xyz="0.17651 -0.605 -0.048837"
+            rpy="1.5708 0 0"/>
+
         <axis xyz="0 0 -1"/>
     </joint>
 
     <gazebo reference="right_front_wheel">
         <material>Gazebo/Black</material>
     </gazebo>
-
-    <!-- ==================== CASTER WHEEL LINK ====================  -->
-    <!-- <joint name="caster_wheel_joint" type="fixed">
-        <parent link="chassis"/>
-        <child link="caster_wheel"/>
-        <origin xyz="0.24 0 0" rpy="0 0 0"/>
-    </joint>
-
-    <link name="caster_wheel">
-        <visual>
-            <origin xyz="0 0 0" rpy="0 0 0"/>
-            <geometry>
-                <sphere radius="0.05"/>
-            </geometry>
-            <material name="black"/>
-        </visual>
-        <collision>
-            <origin xyz="0 0 0" rpy="0 0 0"/>
-            <geometry>
-                <sphere radius="0.05"/>
-            </geometry>
-        </collision>
-        <xacro:inertial_sphere mass="0.1" radius="0.05">
-            <origin xyz="0 0 0" rpy="0 0 0"/>
-        </xacro:inertial_sphere>
-    </link>
-
-    <gazebo reference="caster_wheel">
-        <mu1 value="0.001"/>
-        <mu2 value="0.001"/>
-        <material>Gazebo/Black</material>
-    </gazebo> -->
 
 </robot>

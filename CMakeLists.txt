@@ -33,7 +33,7 @@ if(BUILD_TESTING)
 endif()
 
 install(
-  DIRECTORY config description launch worlds models
+  DIRECTORY config description launch worlds models meshes
   DESTINATION share/${PROJECT_NAME}
 )
 
