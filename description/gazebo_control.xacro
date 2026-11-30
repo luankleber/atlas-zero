@@ -1,31 +1,35 @@
 <?xml version="1.0"?>
+
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+
     <gazebo>
         <plugin name="diff_drive" filename="libgazebo_ros_diff_drive.so">
 
-            <!-- WHEEL INFORMATION -->
+            <!-- ==================== WHEEL CONFIGURATION ==================== -->
 
-            <!-- Two wheel pairs: front + rear -->
             <num_wheel_pairs>2</num_wheel_pairs>
 
+            <!-- Left wheels -->
             <left_joint>left_wheel_joint</left_joint>
             <left_joint>left_front_wheel_joint</left_joint>
 
+            <!-- Right wheels -->
             <right_joint>right_wheel_joint</right_joint>
             <right_joint>right_front_wheel_joint</right_joint>
 
-            <wheel_separation>0.35</wheel_separation>
-            <wheel_separation>0.35</wheel_separation>
+            <!-- Wheel geometry -->
+            <wheel_separation>0.655</wheel_separation>
+            <wheel_separation>0.655</wheel_separation>
 
             <wheel_diameter>0.1</wheel_diameter>
             <wheel_diameter>0.1</wheel_diameter>
 
-            <!-- LIMITS -->
+            <!-- ==================== MOTOR LIMITS ==================== -->
 
-            <max_wheel_torque>200</max_wheel_torque>
-            <max_wheel_acceleration>10.0</max_wheel_acceleration>
+            <max_wheel_torque>80</max_wheel_torque>
+            <max_wheel_acceleration>3.0</max_wheel_acceleration>
 
-            <!-- OUTPUTS -->
+            <!-- ==================== ODOMETRY ==================== -->
 
             <odometry_frame>odom</odometry_frame>
             <robot_base_frame>base_link</robot_base_frame>
@@ -34,6 +38,11 @@
             <publish_odom_tf>true</publish_odom_tf>
             <publish_wheel_tf>true</publish_wheel_tf>
 
+            <!-- ==================== UPDATE RATE ==================== -->
+
+            <update_rate>50</update_rate>
+
         </plugin>
     </gazebo>
+
 </robot>

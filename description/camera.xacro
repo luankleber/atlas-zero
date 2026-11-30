@@ -1,14 +1,25 @@
 <?xml version="1.0"?>
 <robot xmlns:xacro="http://www.ros.org/wiki/xacro">
 
+    <!-- =========== DEPH CAMERA
+    
+    <link name="camera_optical_frame"/>
+
+    <joint name="camera_optical_joint" type="fixed">
+        <parent link="camera_link"/>
+        <child link="camera_optical_frame"/>
+        <origin xyz="0 0 0" rpy="-1.57079632679 0 -1.57079632679"/>
+    </joint> -->
+
     <gazebo reference="camera_link">
+        <!-- <sensor name="front_camera" type="depth"> -->
         <sensor name="front_camera" type="camera">
 
             <pose>0 0 0 0 0 0</pose>
 
             <always_on>true</always_on>
             <visualize>true</visualize>
-            <update_rate>5</update_rate>
+            <update_rate>15</update_rate>
 
             <camera>
                 <horizontal_fov>1.047</horizontal_fov>
@@ -21,7 +32,7 @@
 
                 <clip>
                     <near>0.05</near>
-                    <far>8.0</far>
+                    <far>30</far>
                 </clip>
             </camera>
 
@@ -33,6 +44,7 @@
                 </ros>
 
                 <camera_name>front</camera_name>
+                <!-- <frame_name>camera_optical_frame</frame_name> -->
                 <frame_name>camera_link</frame_name>
 
                 <hack_baseline>0.07</hack_baseline>
