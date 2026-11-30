@@ -40,6 +40,8 @@ install(
 install(
   PROGRAMS
     scripts/aruco_docking.py
+    scripts/docking_dashboard.py
+    scripts/motion_manager.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

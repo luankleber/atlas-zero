@@ -12,7 +12,7 @@ from rclpy.qos import qos_profile_sensor_data
 
 from sensor_msgs.msg import Image, CameraInfo
 from geometry_msgs.msg import Twist
-from std_msgs.msg import Bool
+from std_msgs.msg import Bool, String, Float32
 
 from cv_bridge import CvBridge
 
@@ -86,13 +86,26 @@ class ArucoDocking(Node):
         # Publishers
         self.cmd_pub = self.create_publisher(
             Twist,
-            '/cmd_vel',
+            '/docking_cmd_vel',
             10
         )
 
         self.debug_pub = self.create_publisher(
             Image,
             '/aruco/debug_image',
+            10
+        )
+
+        # Comunicação com dashboard
+        self.state_pub = self.create_publisher(
+            String,
+            '/docking/state',
+            10
+        )
+
+        self.distance_pub = self.create_publisher(
+            Float32,
+            '/docking/distance',
             10
         )
 
@@ -104,6 +117,34 @@ class ArucoDocking(Node):
 
         self.get_logger().info('ArUco Docking iniciado.')
         self.get_logger().info('Aguardando ativacao em /docking/enable.')
+
+        self.publish_state()
+
+    # --------------------------------------------------
+    # DASHBOARD COMMUNICATION
+    # --------------------------------------------------
+
+    def publish_state(self):
+
+        msg = String()
+        msg.data = self.state
+
+        self.state_pub.publish(msg)
+
+    def set_state(self, new_state):
+
+        if self.state != new_state:
+
+            self.state = new_state
+
+            self.get_logger().info(
+                f'Estado: {new_state}'
+            )
+
+        # Publica mesmo quando o estado não mudou.
+        # Assim, o dashboard consegue recuperar o estado
+        # mesmo se for iniciado depois do controlador.
+        self.publish_state()
 
     # --------------------------------------------------
     # CAMERA
@@ -135,7 +176,7 @@ class ArucoDocking(Node):
         if msg.data and not self.enabled:
 
             self.enabled = True
-            self.state = 'SEARCHING'
+            self.set_state('SEARCHING')
 
             self.marker_position = None
             self.last_detection_time = None
@@ -148,13 +189,14 @@ class ArucoDocking(Node):
         elif not msg.data:
 
             self.enabled = False
-            self.state = 'IDLE'
 
             self.marker_position = None
             self.last_detection_time = None
 
             self.ever_detected = False
             self.lost_latched = False
+
+            self.set_state('IDLE')
 
             self.stop_robot()
 
@@ -222,6 +264,12 @@ class ArucoDocking(Node):
                 self.last_detection_time = time.monotonic()
                 self.ever_detected = True
 
+                # Publica distância frontal para dashboard
+                distance_msg = Float32()
+                distance_msg.data = z
+
+                self.distance_pub.publish(distance_msg)
+
                 cv2.drawFrameAxes(
                     frame,
                     self.camera_matrix,
@@ -276,23 +324,17 @@ class ArucoDocking(Node):
         cmd = Twist()
         self.cmd_pub.publish(cmd)
 
-    def set_state(self, new_state):
-
-        if self.state != new_state:
-
-            self.state = new_state
-
-            self.get_logger().info(
-                f'Estado: {new_state}'
-            )
-
     def control_callback(self):
 
         if not self.enabled:
+
+            self.set_state('IDLE')
             self.stop_robot()
             return
 
         if self.lost_latched:
+
+            self.set_state('LOST')
             self.stop_robot()
             return
 
@@ -321,6 +363,7 @@ class ArucoDocking(Node):
             return
 
         if self.marker_position is None:
+
             self.stop_robot()
             return
 
@@ -331,10 +374,7 @@ class ArucoDocking(Node):
 
         cmd = Twist()
 
-        # ----------------------------------------------
         # ALIGNING
-        # ----------------------------------------------
-
         if abs(angle_error) > self.angular_tolerance:
 
             self.set_state('ALIGNING')
@@ -346,8 +386,8 @@ class ArucoDocking(Node):
                 min(self.max_angular_speed, angular_speed)
             )
 
-            # Evita velocidade muito pequena
             if abs(angular_speed) < 0.08:
+
                 angular_speed = math.copysign(
                     0.08,
                     angular_speed
@@ -355,10 +395,7 @@ class ArucoDocking(Node):
 
             cmd.angular.z = angular_speed
 
-        # ----------------------------------------------
         # APPROACHING
-        # ----------------------------------------------
-
         elif z > self.target_distance:
 
             self.set_state('APPROACHING')
@@ -377,10 +414,7 @@ class ArucoDocking(Node):
 
             cmd.linear.x = linear_speed
 
-        # ----------------------------------------------
         # DOCKED
-        # ----------------------------------------------
-
         else:
 
             self.set_state('DOCKED')
