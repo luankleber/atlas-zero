@@ -37,4 +37,10 @@ install(
   DESTINATION share/${PROJECT_NAME}
 )
 
+install(
+  PROGRAMS
+    scripts/aruco_docking.py
+  DESTINATION lib/${PROJECT_NAME}
+)
+
 ament_package()

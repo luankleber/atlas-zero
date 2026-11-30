@@ -13,11 +13,19 @@ def generate_launch_description():
 
     package_name = 'atlas-zero'
 
+    package_share = get_package_share_directory(package_name)
+
+    world_file = os.path.join(
+        package_share,
+        'worlds',
+        'solar-field.world'
+    )
+
     # Robot State Publisher
     rsp = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
-                get_package_share_directory(package_name),
+                package_share,
                 'launch',
                 'rsp.launch.py'
             )
@@ -33,7 +41,10 @@ def generate_launch_description():
                 'launch',
                 'gazebo.launch.py'
             )
-        )
+        ),
+        launch_arguments={
+            'world': world_file
+        }.items()
     )
 
     # Spawn robot after Gazebo initialization

@@ -1,37 +1,207 @@
 # Atlas Zero
 
-Pacote ROS 2 para simulação de um robô quadrado em Gazebo.
+Plataforma de robótica móvel desenvolvida com ROS 2 Humble e Gazebo Classic, voltada à simulação de um robô autônomo para inspeção de campos solares.
 
-## Sobre
+## Sobre o projeto
 
-`atlas-zero` é um pacote ROS 2 que define e simula um robô com formato quadrado (chassis) movido por quatro rodas, utilizando o simulador Gazebo. O projeto utiliza URDF/Xacro para descrever a geometria do robô e inclui configurações para simulação física em ambiente controlado.
+O Atlas Zero é uma plataforma robótica de quatro rodas desenvolvida para explorar e validar tecnologias de navegação, percepção computacional e autonomia em ambientes de inspeção de painéis solares.
+
+O projeto utiliza ROS 2 para integração dos sistemas, Gazebo Classic para simulação física e Blender para modelagem dos ambientes e elementos 3D.
+
+Atualmente, o robô possui movimentação por teleoperação, câmera de profundidade e um sistema de detecção de marcadores ArUco com capacidade de docking visual.
 
 ## Tecnologias
 
-- **ROS 2** (Robot Operating System)
-- **Gazebo** - Simulador de robótica
-- **URDF/Xacro** - Descrição de robôs
-- **ament_cmake** - Build system para ROS 2
+- **ROS 2 Humble** — Middleware de comunicação robótica.
+- **Gazebo Classic 11** — Simulação física e ambiental.
+- **URDF/Xacro** — Descrição e configuração do robô.
+- **RViz2** — Visualização de sensores, modelos e dados ROS.
+- **OpenCV** — Processamento de imagens e detecção ArUco.
+- **cv_bridge** — Integração entre imagens ROS e OpenCV.
+- **Python** — Desenvolvimento dos nós de controle e percepção.
+- **SolidWorks** — Modelagem 3D do robô.
+- **Blender** — Modelagem 3D do ambiente.
+- **ament_cmake / colcon** — Sistema de build ROS 2.
 
-## Estrutura
 
-```
+## Estrutura do pacote
+
+```text
 atlas-zero/
-├── launch/           # Arquivos de lançamento (launch files)
-│   ├── rsp.launch.py       # Lançamento do robot_state_publisher
-│   └── launch_sim.launch.py # Lançamento completo com Gazebo
-├── description/       # Descrição do robô em Xacro/URDF
-├── worlds/           # Mundos Gazebo (SDF)
-├── config/           # Configurações do projeto
-└── CMakeLists.txt    # Arquivos de build
+├── config/                  # Configurações do projeto
+├── description/             # Descrição do robô em URDF/Xacro
+│   ├── robot.urdf.xacro
+│   ├── robot_core.xacro
+│   ├── camera.xacro
+│   └── gazebo_control.xacro
+├── launch/                  # Arquivos de inicialização
+│   ├── rsp.launch.py
+│   └── launch_sim.launch.py
+├── meshes/                  # Modelos 3D do robô
+├── scripts/                 # Nós ROS 2 em Python
+│   └── aruco_docking.py
+├── worlds/                  # Ambientes de simulação Gazebo
+│   └── solar-field.world
+├── CMakeLists.txt
+└── package.xml
 ```
 
-## Uso
+## Ambiente de simulação
 
-Para iniciar a simulação:
+O cenário atual representa um campo de painéis solares, modelado no Blender e exportado para o Gazebo Classic.
+
+O ambiente contém:
+
+- Fileiras de painéis solares.
+- Códigos de barras posicionados na parte traseira dos painéis.
+- Marcador QR representando a estação de carregamento.
+- Estrutura organizada para futuros testes de navegação e inspeção autônoma.
+
+O arquivo `solar-field.world` é carregado automaticamente pelo launch principal.
+
+## Sensores e percepção
+
+### Câmera de profundidade
+
+O robô possui uma câmera frontal integrada ao modelo URDF/Xacro e ao Gazebo.
+
+Principais tópicos:
+
+| Tópico | Descrição |
+|---|---|
+| `/camera/front/image_raw` | Imagem RGB |
+| `/camera/front/camera_info` | Parâmetros de calibração |
+| `/camera/front/points` | Nuvem de pontos 3D |
+
+A câmera permite visualizar o ambiente, obter informações de profundidade e fornecer dados para futuros sistemas de percepção e navegação.
+
+### Detecção ArUco
+
+Foi implementado um sistema de detecção visual utilizando OpenCV.
+
+Configuração atual:
+
+- Dicionário: `DICT_4X4_50`.
+- ID do marcador: `42`.
+- Dimensão física: `0,69 m`.
+- Estimativa de posição relativa ao marcador utilizando calibração da câmera.
+
+Imagem de depuração publicada em:
+
+```text
+/aruco/debug_image
+```
+
+## Docking visual
+
+O sistema de docking utiliza a câmera frontal para localizar e se aproximar de um marcador ArUco que representa a estação de carregamento.
+
+O controlador implementa uma máquina de estados:
+
+| Estado | Comportamento |
+|---|---|
+| `IDLE` | Aguarda ativação manual |
+| `SEARCHING` | Aguarda a detecção do marcador |
+| `ALIGNING` | Corrige a orientação do robô |
+| `APPROACHING` | Avança em direção ao marcador |
+| `DOCKED` | Finaliza a aproximação |
+| `LOST` | Interrompe a movimentação quando perde o marcador |
+
+Parâmetros atuais:
+
+| Parâmetro | Valor |
+|---|---:|
+| ID do marcador | 42 |
+| Distância desejada | 1,50 m |
+| Velocidade linear máxima | 0,20 m/s |
+| Velocidade angular máxima | 0,60 rad/s |
+| Tolerância angular | ±3° |
+| Frequência de controle | 15 Hz |
+| Timeout de detecção | 0,4 s |
+
+O docking é ativado manualmente através do tópico `/docking/enable`.
+
+Quando o marcador é perdido durante a operação, o robô interrompe a movimentação e exige uma nova ativação.
+
+## Compilação
+
+A partir do workspace:
+
+```bash
+cd ~/ros2_ws/atlas_ws
+colcon build --symlink-install
+```
+
+Após a compilação:
+
+```bash
+source install/setup.zsh
+```
+
+## Execução
+
+### 1. Iniciar a simulação
 
 ```bash
 ros2 launch atlas-zero launch_sim.launch.py
 ```
 
-O robô será espalhado no mundo Gazebo usando o arquivo `robot.urdf.xacro` como descrição.
+O launch inicia:
+
+- `robot_state_publisher`;
+- Gazebo Classic;
+- Mundo `solar-field.world`;
+- Spawn do Atlas Zero após a inicialização do Gazebo.
+
+### 2. Iniciar o sistema de docking
+
+Em outro terminal:
+
+```bash
+ros2 run atlas-zero aruco_docking.py
+```
+
+### 3. Ativar o docking
+
+```bash
+ros2 topic pub --once /docking/enable std_msgs/msg/Bool "{data: true}"
+```
+
+### 4. Desativar o docking
+
+```bash
+ros2 topic pub --once /docking/enable std_msgs/msg/Bool "{data: false}"
+```
+
+### 5. Visualizar a detecção ArUco
+
+```bash
+ros2 run rqt_image_view rqt_image_view
+```
+
+Selecione o tópico:
+
+```text
+/aruco/debug_image
+```
+
+## Principais tópicos ROS 2
+
+| Tópico | Tipo | Função |
+|---|---|---|
+| `/cmd_vel` | `geometry_msgs/Twist` | Comandos de movimentação |
+| `/camera/front/image_raw` | `sensor_msgs/Image` | Imagem da câmera |
+| `/camera/front/camera_info` | `sensor_msgs/CameraInfo` | Calibração da câmera |
+| `/camera/front/points` | `sensor_msgs/PointCloud2` | Nuvem de pontos |
+| `/aruco/debug_image` | `sensor_msgs/Image` | Imagem com detecção ArUco |
+| `/docking/enable` | `std_msgs/Bool` | Ativação do docking |
+
+## Próximos passos
+
+- Desenvolver dashboard de operação utilizando PyQt5.
+- Integrar visualização da câmera e monitoramento dos estados do docking.
+- Implementar navegação autônoma pelo campo solar.
+- Desenvolver sistema de localização e mapeamento 3D (SLAM).
+- Implementar leitura e identificação dos códigos de barras dos painéis.
+- Desenvolver sistema de inspeção automatizada.
+- Integrar planejamento e gerenciamento de missões.
