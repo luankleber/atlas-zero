@@ -1,6 +1,6 @@
-<sdf version='1.7'>
-  <world name='default'>
-    <light name='sun' type='directional'>
+<sdf version="1.7">
+  <world name="default">
+    <light name="sun" type="directional">
       <cast_shadows>1</cast_shadows>
       <pose>0 0 10 0 -0 0</pose>
       <diffuse>0.8 0.8 0.8 1</diffuse>
@@ -20,8 +20,8 @@
     </light>
     <gravity>0 0 -9.8</gravity>
     <magnetic_field>6e-06 2.3e-05 -4.2e-05</magnetic_field>
-    <atmosphere type='adiabatic'/>
-    <physics type='ode'>
+    <atmosphere type="adiabatic" />
+    <physics type="ode">
       <max_step_size>0.001</max_step_size>
       <real_time_factor>1</real_time_factor>
       <real_time_update_rate>1000</real_time_update_rate>
@@ -34,405 +34,18 @@
     <audio>
       <device>default</device>
     </audio>
-    <wind/>
+    <wind />
     <spherical_coordinates>
       <surface_model>EARTH_WGS84</surface_model>
-      <latitude_deg>0</latitude_deg>
-      <longitude_deg>0</longitude_deg>
-      <elevation>0</elevation>
-      <heading_deg>0</heading_deg>
+      <latitude_deg>-23.5505</latitude_deg>
+      <longitude_deg>-47.4550</longitude_deg>
+      <elevation>600</elevation>
+      <heading_deg>180</heading_deg>
     </spherical_coordinates>
-    <model name='atlas_zero'>
-      <link name='base_link'>
-        <inertial>
-          <pose>-0.056236 -0.300155 0.118688 0 -0 0</pose>
-          <mass>26.7434</mass>
-          <inertia>
-            <ixx>0.795415</ixx>
-            <ixy>-0.000263472</ixy>
-            <ixz>0.0506242</ixz>
-            <iyy>0.929716</iyy>
-            <iyz>2.73663e-05</iyz>
-            <izz>1.39258</izz>
-          </inertia>
-        </inertial>
-        <collision name='base_link_fixed_joint_lump__chassis_collision'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/robo.stl</uri>
-            </mesh>
-          </geometry>
-          <surface>
-            <contact>
-              <ode/>
-            </contact>
-            <friction>
-              <ode/>
-              <torsional>
-                <ode/>
-              </torsional>
-            </friction>
-            <bounce/>
-          </surface>
-          <max_contacts>10</max_contacts>
-        </collision>
-        <visual name='base_link_fixed_joint_lump__chassis_visual'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/robo.stl</uri>
-            </mesh>
-          </geometry>
-          <material>
-            <script>
-              <name>Gazebo/White</name>
-              <uri>file://media/materials/scripts/gazebo.material</uri>
-            </script>
-          </material>
-        </visual>
-        <sensor name='front_camera' type='camera'>
-          <always_on>1</always_on>
-          <visualize>1</visualize>
-          <update_rate>15</update_rate>
-          <camera>
-            <horizontal_fov>1.047</horizontal_fov>
-            <image>
-              <width>320</width>
-              <height>240</height>
-              <format>R8G8B8</format>
-            </image>
-            <clip>
-              <near>0.05</near>
-              <far>30</far>
-            </clip>
-          </camera>
-          <plugin name='front_camera_controller' filename='libgazebo_ros_camera.so'>
-            <ros>
-              <namespace>/camera</namespace>
-            </ros>
-            <camera_name>front</camera_name>
-            <frame_name>camera_link</frame_name>
-            <hack_baseline>0.07</hack_baseline>
-          </plugin>
-          <pose>-0.098635 -0.433695 0.540545 0 -0 0</pose>
-        </sensor>
-        <self_collide>0</self_collide>
-        <enable_wind>0</enable_wind>
-        <kinematic>0</kinematic>
-      </link>
-      <joint name='left_front_wheel_joint' type='revolute'>
-        <pose relative_to='base_link'>0.17651 0.05 -0.048837 1.5708 -0.007618 -3.14159</pose>
-        <parent>base_link</parent>
-        <child>left_front_wheel</child>
-        <axis>
-          <xyz>0 0 1</xyz>
-          <limit>
-            <lower>-1e+16</lower>
-            <upper>1e+16</upper>
-          </limit>
-          <dynamics>
-            <spring_reference>0</spring_reference>
-            <spring_stiffness>0</spring_stiffness>
-          </dynamics>
-        </axis>
-      </joint>
-      <link name='left_front_wheel'>
-        <pose relative_to='left_front_wheel_joint'>0 0 0 0 -0 0</pose>
-        <inertial>
-          <pose>0 -0 0.046216 0 -0 0</pose>
-          <mass>9.239</mass>
-          <inertia>
-            <ixx>0.058197</ixx>
-            <ixy>-8.6185e-33</ixy>
-            <ixz>1.4078e-16</ixz>
-            <iyy>0.058197</iyy>
-            <iyz>-1.0776e-19</iyz>
-            <izz>0.068765</izz>
-          </inertia>
-        </inertial>
-        <collision name='left_front_wheel_collision'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/roda_1_e.stl</uri>
-            </mesh>
-          </geometry>
-          <surface>
-            <contact>
-              <ode/>
-            </contact>
-            <friction>
-              <ode/>
-              <torsional>
-                <ode/>
-              </torsional>
-            </friction>
-            <bounce/>
-          </surface>
-          <max_contacts>10</max_contacts>
-        </collision>
-        <visual name='left_front_wheel_visual'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/roda_1_e.stl</uri>
-            </mesh>
-          </geometry>
-          <material>
-            <script>
-              <name>Gazebo/Black</name>
-              <uri>file://media/materials/scripts/gazebo.material</uri>
-            </script>
-          </material>
-        </visual>
-        <self_collide>0</self_collide>
-        <enable_wind>0</enable_wind>
-        <kinematic>0</kinematic>
-      </link>
-      <joint name='left_wheel_joint' type='revolute'>
-        <pose relative_to='base_link'>-0.21956 0.05 -0.048837 1.5708 -0 -3.14159</pose>
-        <parent>base_link</parent>
-        <child>left_wheel</child>
-        <axis>
-          <xyz>0 0 1</xyz>
-          <limit>
-            <lower>-1e+16</lower>
-            <upper>1e+16</upper>
-          </limit>
-          <dynamics>
-            <spring_reference>0</spring_reference>
-            <spring_stiffness>0</spring_stiffness>
-          </dynamics>
-        </axis>
-      </joint>
-      <link name='left_wheel'>
-        <pose relative_to='left_wheel_joint'>0 0 0 0 -0 0</pose>
-        <inertial>
-          <pose>0 -0 0.046216 0 -0 0</pose>
-          <mass>9.239</mass>
-          <inertia>
-            <ixx>0.058197</ixx>
-            <ixy>-2.659e-32</ixy>
-            <ixz>2.1678e-16</ixz>
-            <iyy>0.058197</iyy>
-            <iyz>-1.2942e-18</iyz>
-            <izz>0.068765</izz>
-          </inertia>
-        </inertial>
-        <collision name='left_wheel_collision'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/roda_2_e.stl</uri>
-            </mesh>
-          </geometry>
-          <surface>
-            <contact>
-              <ode/>
-            </contact>
-            <friction>
-              <ode/>
-              <torsional>
-                <ode/>
-              </torsional>
-            </friction>
-            <bounce/>
-          </surface>
-          <max_contacts>10</max_contacts>
-        </collision>
-        <visual name='left_wheel_visual'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/roda_2_e.stl</uri>
-            </mesh>
-          </geometry>
-          <material>
-            <script>
-              <name>Gazebo/Black</name>
-              <uri>file://media/materials/scripts/gazebo.material</uri>
-            </script>
-          </material>
-        </visual>
-        <self_collide>0</self_collide>
-        <enable_wind>0</enable_wind>
-        <kinematic>0</kinematic>
-      </link>
-      <joint name='right_front_wheel_joint' type='revolute'>
-        <pose relative_to='base_link'>0.17651 -0.605 -0.048837 1.5708 -0 0</pose>
-        <parent>base_link</parent>
-        <child>right_front_wheel</child>
-        <axis>
-          <xyz>0 0 -1</xyz>
-          <limit>
-            <lower>-1e+16</lower>
-            <upper>1e+16</upper>
-          </limit>
-          <dynamics>
-            <spring_reference>0</spring_reference>
-            <spring_stiffness>0</spring_stiffness>
-          </dynamics>
-        </axis>
-      </joint>
-      <link name='right_front_wheel'>
-        <pose relative_to='right_front_wheel_joint'>0 0 0 0 -0 0</pose>
-        <inertial>
-          <pose>0 -0 0.091216 0 -0 0</pose>
-          <mass>9.239</mass>
-          <inertia>
-            <ixx>0.058197</ixx>
-            <ixy>-1.6456e-34</ixy>
-            <ixz>1.4344e-16</ixz>
-            <iyy>0.058197</iyy>
-            <iyz>1.8418e-34</iyz>
-            <izz>0.068765</izz>
-          </inertia>
-        </inertial>
-        <collision name='right_front_wheel_collision'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/roda_1_d.stl</uri>
-            </mesh>
-          </geometry>
-          <surface>
-            <contact>
-              <ode/>
-            </contact>
-            <friction>
-              <ode/>
-              <torsional>
-                <ode/>
-              </torsional>
-            </friction>
-            <bounce/>
-          </surface>
-          <max_contacts>10</max_contacts>
-        </collision>
-        <visual name='right_front_wheel_visual'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/roda_1_d.stl</uri>
-            </mesh>
-          </geometry>
-          <material>
-            <script>
-              <name>Gazebo/Black</name>
-              <uri>file://media/materials/scripts/gazebo.material</uri>
-            </script>
-          </material>
-        </visual>
-        <self_collide>0</self_collide>
-        <enable_wind>0</enable_wind>
-        <kinematic>0</kinematic>
-      </link>
-      <joint name='right_wheel_joint' type='revolute'>
-        <pose relative_to='base_link'>-0.21956 -0.605 -0.048837 1.5708 -0 0</pose>
-        <parent>base_link</parent>
-        <child>right_wheel</child>
-        <axis>
-          <xyz>0 0 -1</xyz>
-          <limit>
-            <lower>-1e+16</lower>
-            <upper>1e+16</upper>
-          </limit>
-          <dynamics>
-            <spring_reference>0</spring_reference>
-            <spring_stiffness>0</spring_stiffness>
-          </dynamics>
-        </axis>
-      </joint>
-      <link name='right_wheel'>
-        <pose relative_to='right_wheel_joint'>0 0 0 0 -0 0</pose>
-        <inertial>
-          <pose>0 -0 0.091216 0 -0 0</pose>
-          <mass>9.239</mass>
-          <inertia>
-            <ixx>0.058197</ixx>
-            <ixy>-1.6456e-34</ixy>
-            <ixz>1.4345e-16</ixz>
-            <iyy>0.058197</iyy>
-            <iyz>-6.6212e-34</iyz>
-            <izz>0.068765</izz>
-          </inertia>
-        </inertial>
-        <collision name='right_wheel_collision'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/roda_2_d.stl</uri>
-            </mesh>
-          </geometry>
-          <surface>
-            <contact>
-              <ode/>
-            </contact>
-            <friction>
-              <ode/>
-              <torsional>
-                <ode/>
-              </torsional>
-            </friction>
-            <bounce/>
-          </surface>
-          <max_contacts>10</max_contacts>
-        </collision>
-        <visual name='right_wheel_visual'>
-          <pose>0 0 0 0 -0 0</pose>
-          <geometry>
-            <mesh>
-              <scale>1 1 1</scale>
-              <uri>model://atlas-zero/meshes/roda_2_d.stl</uri>
-            </mesh>
-          </geometry>
-          <material>
-            <script>
-              <name>Gazebo/Black</name>
-              <uri>file://media/materials/scripts/gazebo.material</uri>
-            </script>
-          </material>
-        </visual>
-        <self_collide>0</self_collide>
-        <enable_wind>0</enable_wind>
-        <kinematic>0</kinematic>
-      </link>
-      <static>0</static>
-      <plugin name='diff_drive' filename='libgazebo_ros_diff_drive.so'>
-        <num_wheel_pairs>2</num_wheel_pairs>
-        <left_joint>left_wheel_joint</left_joint>
-        <left_joint>left_front_wheel_joint</left_joint>
-        <right_joint>right_wheel_joint</right_joint>
-        <right_joint>right_front_wheel_joint</right_joint>
-        <wheel_separation>0.655</wheel_separation>
-        <wheel_separation>0.655</wheel_separation>
-        <wheel_diameter>0.1</wheel_diameter>
-        <wheel_diameter>0.1</wheel_diameter>
-        <max_wheel_torque>80</max_wheel_torque>
-        <max_wheel_acceleration>3.0</max_wheel_acceleration>
-        <odometry_frame>odom</odometry_frame>
-        <robot_base_frame>base_link</robot_base_frame>
-        <publish_odom>1</publish_odom>
-        <publish_odom_tf>1</publish_odom_tf>
-        <publish_wheel_tf>1</publish_wheel_tf>
-        <update_rate>50</update_rate>
-      </plugin>
-      <pose>0 0 0.5 0 -0 0</pose>
-    </model>
-    <model name='atlas_environment'>
+    <model name="atlas_environment">
       <static>1</static>
-      <link name='environment_link'>
-        <visual name='chaseline'>
+      <link name="environment_link">
+        <visual name="chaseline">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -443,7 +56,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.064'>
+        <visual name="Cube.064">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -454,7 +67,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.048'>
+        <visual name="Plane.048">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -465,7 +78,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Robo'>
+        <visual name="Robo">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -476,7 +89,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='chaseline.001'>
+        <visual name="chaseline.001">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -487,7 +100,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube'>
+        <visual name="Cube">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -498,7 +111,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane'>
+        <visual name="Plane">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -509,7 +122,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.001'>
+        <visual name="Cube.001">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -520,7 +133,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.001'>
+        <visual name="Plane.001">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -531,7 +144,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.002'>
+        <visual name="Cube.002">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -542,7 +155,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.002'>
+        <visual name="Plane.002">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -553,7 +166,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.003'>
+        <visual name="Cube.003">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -564,7 +177,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.003'>
+        <visual name="Plane.003">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -575,7 +188,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.004'>
+        <visual name="Cube.004">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -586,7 +199,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.004'>
+        <visual name="Plane.004">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -597,7 +210,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.005'>
+        <visual name="Cube.005">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -608,7 +221,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.005'>
+        <visual name="Plane.005">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -619,7 +232,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.006'>
+        <visual name="Cube.006">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -630,7 +243,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.006'>
+        <visual name="Plane.006">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -641,7 +254,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.007'>
+        <visual name="Cube.007">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -652,7 +265,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.007'>
+        <visual name="Plane.007">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -663,7 +276,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.008'>
+        <visual name="Cube.008">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -674,7 +287,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.008'>
+        <visual name="Plane.008">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -685,7 +298,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.009'>
+        <visual name="Cube.009">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -696,7 +309,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.009'>
+        <visual name="Plane.009">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -707,7 +320,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.010'>
+        <visual name="Cube.010">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -718,7 +331,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.010'>
+        <visual name="Plane.010">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -729,7 +342,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.011'>
+        <visual name="Cube.011">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -740,7 +353,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.011'>
+        <visual name="Plane.011">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -751,7 +364,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.012'>
+        <visual name="Cube.012">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -762,7 +375,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.012'>
+        <visual name="Plane.012">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -773,7 +386,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.013'>
+        <visual name="Cube.013">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -784,7 +397,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.013'>
+        <visual name="Plane.013">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -795,7 +408,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.014'>
+        <visual name="Cube.014">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -806,7 +419,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.014'>
+        <visual name="Plane.014">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -817,7 +430,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.015'>
+        <visual name="Cube.015">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -828,7 +441,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.015'>
+        <visual name="Plane.015">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -839,7 +452,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.065'>
+        <visual name="Cube.065">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -850,7 +463,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.065'>
+        <visual name="Plane.065">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -861,7 +474,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.066'>
+        <visual name="Cube.066">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -872,7 +485,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.066'>
+        <visual name="Plane.066">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -883,7 +496,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.067'>
+        <visual name="Cube.067">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -894,7 +507,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.067'>
+        <visual name="Plane.067">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -905,7 +518,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.068'>
+        <visual name="Cube.068">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -916,7 +529,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.068'>
+        <visual name="Plane.068">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -927,7 +540,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.069'>
+        <visual name="Cube.069">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -938,7 +551,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.069'>
+        <visual name="Plane.069">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -949,7 +562,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.070'>
+        <visual name="Cube.070">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -960,7 +573,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.070'>
+        <visual name="Plane.070">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -971,7 +584,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.071'>
+        <visual name="Cube.071">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -982,7 +595,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.071'>
+        <visual name="Plane.071">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -993,7 +606,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.072'>
+        <visual name="Cube.072">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1004,7 +617,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.072'>
+        <visual name="Plane.072">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1015,7 +628,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.073'>
+        <visual name="Cube.073">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1026,7 +639,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.073'>
+        <visual name="Plane.073">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1037,7 +650,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.074'>
+        <visual name="Cube.074">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1048,7 +661,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.074'>
+        <visual name="Plane.074">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1059,7 +672,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.075'>
+        <visual name="Cube.075">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1070,7 +683,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.075'>
+        <visual name="Plane.075">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1081,7 +694,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.076'>
+        <visual name="Cube.076">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1092,7 +705,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.076'>
+        <visual name="Plane.076">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1103,7 +716,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.077'>
+        <visual name="Cube.077">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1114,7 +727,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.077'>
+        <visual name="Plane.077">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1125,7 +738,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.078'>
+        <visual name="Cube.078">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1136,7 +749,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.078'>
+        <visual name="Plane.078">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1147,7 +760,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.079'>
+        <visual name="Cube.079">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1158,7 +771,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.079'>
+        <visual name="Plane.079">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1169,7 +782,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.080'>
+        <visual name="Cube.080">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1180,7 +793,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.080'>
+        <visual name="Plane.080">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1191,7 +804,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.016'>
+        <visual name="Cube.016">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1202,7 +815,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.016'>
+        <visual name="Plane.016">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1213,7 +826,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.017'>
+        <visual name="Cube.017">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1224,7 +837,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.017'>
+        <visual name="Plane.017">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1235,7 +848,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.018'>
+        <visual name="Cube.018">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1246,7 +859,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.018'>
+        <visual name="Plane.018">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1257,7 +870,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.019'>
+        <visual name="Cube.019">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1268,7 +881,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.019'>
+        <visual name="Plane.019">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1279,7 +892,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.020'>
+        <visual name="Cube.020">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1290,7 +903,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.020'>
+        <visual name="Plane.020">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1301,7 +914,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.021'>
+        <visual name="Cube.021">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1312,7 +925,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.021'>
+        <visual name="Plane.021">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1323,7 +936,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.022'>
+        <visual name="Cube.022">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1334,7 +947,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.022'>
+        <visual name="Plane.022">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1345,7 +958,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.023'>
+        <visual name="Cube.023">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1356,7 +969,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.023'>
+        <visual name="Plane.023">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1367,7 +980,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.024'>
+        <visual name="Cube.024">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1378,7 +991,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.024'>
+        <visual name="Plane.024">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1389,7 +1002,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.025'>
+        <visual name="Cube.025">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1400,7 +1013,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.025'>
+        <visual name="Plane.025">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1411,7 +1024,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.026'>
+        <visual name="Cube.026">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1422,7 +1035,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.026'>
+        <visual name="Plane.026">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1433,7 +1046,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.027'>
+        <visual name="Cube.027">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1444,7 +1057,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.027'>
+        <visual name="Plane.027">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1455,7 +1068,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.028'>
+        <visual name="Cube.028">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1466,7 +1079,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.028'>
+        <visual name="Plane.028">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1477,7 +1090,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.029'>
+        <visual name="Cube.029">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1488,7 +1101,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.029'>
+        <visual name="Plane.029">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1499,7 +1112,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.030'>
+        <visual name="Cube.030">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1510,7 +1123,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.030'>
+        <visual name="Plane.030">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1521,7 +1134,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.031'>
+        <visual name="Cube.031">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1532,7 +1145,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.031'>
+        <visual name="Plane.031">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1543,7 +1156,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.081'>
+        <visual name="Cube.081">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1554,7 +1167,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.081'>
+        <visual name="Plane.081">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1565,7 +1178,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.082'>
+        <visual name="Cube.082">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1576,7 +1189,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.082'>
+        <visual name="Plane.082">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1587,7 +1200,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.083'>
+        <visual name="Cube.083">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1598,7 +1211,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.083'>
+        <visual name="Plane.083">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1609,7 +1222,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.084'>
+        <visual name="Cube.084">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1620,7 +1233,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.084'>
+        <visual name="Plane.084">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1631,7 +1244,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.085'>
+        <visual name="Cube.085">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1642,7 +1255,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.085'>
+        <visual name="Plane.085">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1653,7 +1266,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.086'>
+        <visual name="Cube.086">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1664,7 +1277,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.086'>
+        <visual name="Plane.086">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1675,7 +1288,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.087'>
+        <visual name="Cube.087">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1686,7 +1299,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.087'>
+        <visual name="Plane.087">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1697,7 +1310,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.088'>
+        <visual name="Cube.088">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1708,7 +1321,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.088'>
+        <visual name="Plane.088">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1719,7 +1332,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.089'>
+        <visual name="Cube.089">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1730,7 +1343,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.089'>
+        <visual name="Plane.089">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1741,7 +1354,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.090'>
+        <visual name="Cube.090">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1752,7 +1365,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.090'>
+        <visual name="Plane.090">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1763,7 +1376,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.091'>
+        <visual name="Cube.091">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1774,7 +1387,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.091'>
+        <visual name="Plane.091">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1785,7 +1398,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.092'>
+        <visual name="Cube.092">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1796,7 +1409,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.092'>
+        <visual name="Plane.092">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1807,7 +1420,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.093'>
+        <visual name="Cube.093">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1818,7 +1431,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.093'>
+        <visual name="Plane.093">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1829,7 +1442,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.094'>
+        <visual name="Cube.094">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1840,7 +1453,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.094'>
+        <visual name="Plane.094">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1851,7 +1464,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.095'>
+        <visual name="Cube.095">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1862,7 +1475,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.095'>
+        <visual name="Plane.095">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1873,7 +1486,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.096'>
+        <visual name="Cube.096">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1884,7 +1497,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.096'>
+        <visual name="Plane.096">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1895,7 +1508,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cylinder'>
+        <visual name="Cylinder">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1906,7 +1519,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cylinder.001'>
+        <visual name="Cylinder.001">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1917,7 +1530,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cylinder.002'>
+        <visual name="Cylinder.002">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1928,7 +1541,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cylinder.003'>
+        <visual name="Cylinder.003">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1939,7 +1552,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cylinder.004'>
+        <visual name="Cylinder.004">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1950,7 +1563,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cylinder.005'>
+        <visual name="Cylinder.005">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1961,7 +1574,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cylinder.006'>
+        <visual name="Cylinder.006">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1972,7 +1585,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cylinder.007'>
+        <visual name="Cylinder.007">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1983,7 +1596,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.129'>
+        <visual name="Plane.129">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -1994,7 +1607,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.032'>
+        <visual name="Cube.032">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2005,7 +1618,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.032'>
+        <visual name="Plane.032">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2016,7 +1629,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.033'>
+        <visual name="Cube.033">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2027,7 +1640,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.033'>
+        <visual name="Plane.033">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2038,7 +1651,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.034'>
+        <visual name="Cube.034">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2049,7 +1662,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.034'>
+        <visual name="Plane.034">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2060,7 +1673,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.035'>
+        <visual name="Cube.035">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2071,7 +1684,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.035'>
+        <visual name="Plane.035">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2082,7 +1695,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.036'>
+        <visual name="Cube.036">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2093,7 +1706,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.036'>
+        <visual name="Plane.036">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2104,7 +1717,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.037'>
+        <visual name="Cube.037">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2115,7 +1728,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.037'>
+        <visual name="Plane.037">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2126,7 +1739,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.038'>
+        <visual name="Cube.038">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2137,7 +1750,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.038'>
+        <visual name="Plane.038">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2148,7 +1761,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.039'>
+        <visual name="Cube.039">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2159,7 +1772,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.039'>
+        <visual name="Plane.039">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2170,7 +1783,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.040'>
+        <visual name="Cube.040">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2181,7 +1794,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.040'>
+        <visual name="Plane.040">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2192,7 +1805,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.041'>
+        <visual name="Cube.041">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2203,7 +1816,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.041'>
+        <visual name="Plane.041">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2214,7 +1827,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.042'>
+        <visual name="Cube.042">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2225,7 +1838,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.042'>
+        <visual name="Plane.042">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2236,7 +1849,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.043'>
+        <visual name="Cube.043">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2247,7 +1860,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.043'>
+        <visual name="Plane.043">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2258,7 +1871,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.044'>
+        <visual name="Cube.044">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2269,7 +1882,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.044'>
+        <visual name="Plane.044">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2280,7 +1893,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.045'>
+        <visual name="Cube.045">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2291,7 +1904,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.045'>
+        <visual name="Plane.045">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2302,7 +1915,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.046'>
+        <visual name="Cube.046">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2313,7 +1926,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.046'>
+        <visual name="Plane.046">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2324,7 +1937,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.047'>
+        <visual name="Cube.047">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2335,7 +1948,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.047'>
+        <visual name="Plane.047">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2346,7 +1959,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.097'>
+        <visual name="Cube.097">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2357,7 +1970,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.097'>
+        <visual name="Plane.097">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2368,7 +1981,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.098'>
+        <visual name="Cube.098">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2379,7 +1992,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.098'>
+        <visual name="Plane.098">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2390,7 +2003,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.099'>
+        <visual name="Cube.099">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2401,7 +2014,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.099'>
+        <visual name="Plane.099">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2412,7 +2025,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.100'>
+        <visual name="Cube.100">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2423,7 +2036,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.100'>
+        <visual name="Plane.100">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2434,7 +2047,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.101'>
+        <visual name="Cube.101">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2445,7 +2058,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.101'>
+        <visual name="Plane.101">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2456,7 +2069,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.102'>
+        <visual name="Cube.102">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2467,7 +2080,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.102'>
+        <visual name="Plane.102">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2478,7 +2091,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.103'>
+        <visual name="Cube.103">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2489,7 +2102,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.103'>
+        <visual name="Plane.103">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2500,7 +2113,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.104'>
+        <visual name="Cube.104">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2511,7 +2124,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.104'>
+        <visual name="Plane.104">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2522,7 +2135,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.105'>
+        <visual name="Cube.105">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2533,7 +2146,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.105'>
+        <visual name="Plane.105">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2544,7 +2157,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.106'>
+        <visual name="Cube.106">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2555,7 +2168,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.106'>
+        <visual name="Plane.106">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2566,7 +2179,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.107'>
+        <visual name="Cube.107">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2577,7 +2190,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.107'>
+        <visual name="Plane.107">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2588,7 +2201,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.108'>
+        <visual name="Cube.108">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2599,7 +2212,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.108'>
+        <visual name="Plane.108">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2610,7 +2223,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.109'>
+        <visual name="Cube.109">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2621,7 +2234,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.109'>
+        <visual name="Plane.109">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2632,7 +2245,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.110'>
+        <visual name="Cube.110">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2643,7 +2256,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.110'>
+        <visual name="Plane.110">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2654,7 +2267,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.111'>
+        <visual name="Cube.111">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2665,7 +2278,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.111'>
+        <visual name="Plane.111">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2676,7 +2289,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.112'>
+        <visual name="Cube.112">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2687,7 +2300,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.112'>
+        <visual name="Plane.112">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2698,7 +2311,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.048'>
+        <visual name="Cube.048">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2709,7 +2322,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.049'>
+        <visual name="Plane.049">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2720,7 +2333,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.049'>
+        <visual name="Cube.049">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2731,7 +2344,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.050'>
+        <visual name="Plane.050">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2742,7 +2355,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.050'>
+        <visual name="Cube.050">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2753,7 +2366,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.051'>
+        <visual name="Plane.051">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2764,7 +2377,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.051'>
+        <visual name="Cube.051">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2775,7 +2388,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.052'>
+        <visual name="Plane.052">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2786,7 +2399,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.052'>
+        <visual name="Cube.052">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2797,7 +2410,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.053'>
+        <visual name="Plane.053">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2808,7 +2421,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.053'>
+        <visual name="Cube.053">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2819,7 +2432,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.054'>
+        <visual name="Plane.054">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2830,7 +2443,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.054'>
+        <visual name="Cube.054">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2841,7 +2454,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.055'>
+        <visual name="Plane.055">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2852,7 +2465,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.055'>
+        <visual name="Cube.055">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2863,7 +2476,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.056'>
+        <visual name="Plane.056">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2874,7 +2487,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.056'>
+        <visual name="Cube.056">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2885,7 +2498,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.057'>
+        <visual name="Plane.057">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2896,7 +2509,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.057'>
+        <visual name="Cube.057">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2907,7 +2520,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.058'>
+        <visual name="Plane.058">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2918,7 +2531,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.058'>
+        <visual name="Cube.058">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2929,7 +2542,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.059'>
+        <visual name="Plane.059">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2940,7 +2553,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.059'>
+        <visual name="Cube.059">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2951,7 +2564,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.060'>
+        <visual name="Plane.060">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2962,7 +2575,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.060'>
+        <visual name="Cube.060">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2973,7 +2586,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.061'>
+        <visual name="Plane.061">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2984,7 +2597,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.061'>
+        <visual name="Cube.061">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -2995,7 +2608,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.062'>
+        <visual name="Plane.062">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3006,7 +2619,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.062'>
+        <visual name="Cube.062">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3017,7 +2630,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.063'>
+        <visual name="Plane.063">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3028,7 +2641,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.063'>
+        <visual name="Cube.063">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3039,7 +2652,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.064'>
+        <visual name="Plane.064">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3050,7 +2663,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.113'>
+        <visual name="Cube.113">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3061,7 +2674,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.113'>
+        <visual name="Plane.113">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3072,7 +2685,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.114'>
+        <visual name="Cube.114">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3083,7 +2696,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.114'>
+        <visual name="Plane.114">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3094,7 +2707,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.115'>
+        <visual name="Cube.115">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3105,7 +2718,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.115'>
+        <visual name="Plane.115">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3116,7 +2729,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.116'>
+        <visual name="Cube.116">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3127,7 +2740,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.116'>
+        <visual name="Plane.116">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3138,7 +2751,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.117'>
+        <visual name="Cube.117">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3149,7 +2762,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.117'>
+        <visual name="Plane.117">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3160,7 +2773,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.118'>
+        <visual name="Cube.118">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3171,7 +2784,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.118'>
+        <visual name="Plane.118">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3182,7 +2795,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.119'>
+        <visual name="Cube.119">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3193,7 +2806,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.119'>
+        <visual name="Plane.119">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3204,7 +2817,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.120'>
+        <visual name="Cube.120">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3215,7 +2828,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.120'>
+        <visual name="Plane.120">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3226,7 +2839,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.121'>
+        <visual name="Cube.121">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3237,7 +2850,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.121'>
+        <visual name="Plane.121">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3248,7 +2861,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.122'>
+        <visual name="Cube.122">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3259,7 +2872,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.122'>
+        <visual name="Plane.122">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3270,7 +2883,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.123'>
+        <visual name="Cube.123">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3281,7 +2894,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.123'>
+        <visual name="Plane.123">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3292,7 +2905,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.124'>
+        <visual name="Cube.124">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3303,7 +2916,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.124'>
+        <visual name="Plane.124">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3314,7 +2927,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.125'>
+        <visual name="Cube.125">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3325,7 +2938,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.125'>
+        <visual name="Plane.125">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3336,7 +2949,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.126'>
+        <visual name="Cube.126">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3347,7 +2960,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.126'>
+        <visual name="Plane.126">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3358,7 +2971,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.127'>
+        <visual name="Cube.127">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3369,7 +2982,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.127'>
+        <visual name="Plane.127">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3380,7 +2993,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Cube.128'>
+        <visual name="Cube.128">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3391,7 +3004,7 @@
             </mesh>
           </geometry>
         </visual>
-        <visual name='Plane.128'>
+        <visual name="Plane.128">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3402,7 +3015,7 @@
             </mesh>
           </geometry>
         </visual>
-        <collision name='environment_collision'>
+        <collision name="environment_collision">
           <geometry>
             <mesh>
               <uri>/home/ubuntu/ros2_ws/atlas_ws/src/atlas-zero/models/new-solar-field/meshes/model.dae</uri>
@@ -3411,14 +3024,14 @@
           <surface>
             <contact>
               <collide_bitmask>65535</collide_bitmask>
-              <ode/>
+              <ode />
             </contact>
-            <bounce/>
+            <bounce />
             <friction>
               <torsional>
-                <ode/>
+                <ode />
               </torsional>
-              <ode/>
+              <ode />
             </friction>
           </surface>
           <max_contacts>10</max_contacts>
@@ -3429,61 +3042,27 @@
       </link>
       <pose>-3.6083 9.606 0 0 -0 0</pose>
     </model>
-    <state world_name='default'>
+    <state world_name="default">
       <sim_time>223 949000000</sim_time>
       <real_time>510 178257510</real_time>
       <wall_time>1796001861 83000709</wall_time>
       <iterations>223949</iterations>
-      <model name='atlas_environment'>
+      <model name="atlas_environment">
         <pose>-3.6083 9.606 0 0 -0 0</pose>
         <scale>1 1 1</scale>
-        <link name='environment_link'>
+        <link name="environment_link">
           <pose>-3.6083 9.606 0 0 -0 0</pose>
           <velocity>0 0 0 0 -0 0</velocity>
           <acceleration>0 0 0 0 -0 0</acceleration>
           <wrench>0 0 0 0 -0 0</wrench>
         </link>
       </model>
-      <model name='atlas_zero'>
-        <pose>-4.90109 -0.547123 0.173791 -2.7e-05 0.000115 2.85617</pose>
-        <scale>1 1 1</scale>
-        <link name='base_link'>
-          <pose>-4.90109 -0.547123 0.173791 -2.7e-05 0.000115 2.85617</pose>
-          <velocity>8e-05 -0.000833 -0.006773 0.007774 0.003435 -0.000664</velocity>
-          <acceleration>0.037897 -0.082486 -9.85072 -0.359486 -0.109975 0.062958</acceleration>
-          <wrench>1.01349 -2.20595 -263.442 0 -0 0</wrench>
-        </link>
-        <link name='left_front_wheel'>
-          <pose>-5.08454 -0.545402 0.124933 -1.57086 1.01419 2.85612</pose>
-          <velocity>-3.2e-05 -0.000256 -0.006124 0.00756 0.003498 -0.000666</velocity>
-          <acceleration>0.045059 -0.164646 -9.78309 -0.298912 -0.114042 0.038127</acceleration>
-          <wrench>0.416302 -1.52117 -90.386 0 -0 0</wrench>
-        </link>
-        <link name='left_wheel'>
-          <pose>-4.70449 -0.65692 0.124979 -1.57085 0.938396 2.85613</pose>
-          <velocity>-0.00015 -0.000631 -0.008482 0.007602 0.003486 -0.001301</velocity>
-          <acceleration>-0.137207 0.086718 -9.65758 -1.81377 1.27164 -0.854105</acceleration>
-          <wrench>-1.26765 0.801186 -89.2264 0 -0 0</wrench>
-        </link>
-        <link name='right_front_wheel'>
-          <pose>-4.90011 0.083098 0.124952 -1.57076 -1.29029 -0.285452</pose>
-          <velocity>0.000291 -0.000293 -0.002209 0.011263 0.002411 -0.00131</velocity>
-          <acceleration>-0.007264 0.231218 -9.86348 0.402106 -0.85674 -1.06924</acceleration>
-          <wrench>-0.067111 2.13623 -91.1287 0 -0 0</wrench>
-        </link>
-        <link name='right_wheel'>
-          <pose>-4.52007 -0.028421 0.124996 -1.57077 -0.875585 -0.285446</pose>
-          <velocity>0.000245 -0.000585 -0.003944 0.00884 0.003123 -0.000727</velocity>
-          <acceleration>-0.010286 0.085475 -9.74903 -3.13806 0.182759 -1.27515</acceleration>
-          <wrench>-0.095028 0.789706 -90.0713 0 -0 0</wrench>
-        </link>
-      </model>
-      <light name='sun'>
+      <light name="sun">
         <pose>0 0 10 0 -0 0</pose>
       </light>
     </state>
-    <gui fullscreen='0'>
-      <camera name='user_camera'>
+    <gui fullscreen="0">
+      <camera name="user_camera">
         <pose>13.779 -2.5534 8.81368 0 0.419643 2.72019</pose>
         <view_controller>orbit</view_controller>
         <projection_type>perspective</projection_type>

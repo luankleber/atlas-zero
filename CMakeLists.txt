@@ -33,7 +33,7 @@ if(BUILD_TESTING)
 endif()
 
 install(
-  DIRECTORY config description launch worlds models meshes
+  DIRECTORY config description launch worlds models meshes maps
   DESTINATION share/${PROJECT_NAME}
 )
 
@@ -42,6 +42,7 @@ install(
     scripts/aruco_docking.py
     scripts/docking_dashboard.py
     scripts/motion_manager.py
+    scripts/gps_simulator.py
   DESTINATION lib/${PROJECT_NAME}
 )
 

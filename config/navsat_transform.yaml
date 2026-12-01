@@ -1,0 +1,25 @@
+navsat_transform_node:
+  ros__parameters:
+
+    frequency: 10.0
+    delay: 3.0
+
+    magnetic_declination_radians: 0.0
+    yaw_offset: 0.0
+
+    use_odometry_yaw: true
+
+    zero_altitude: true
+
+    broadcast_utm_transform: false
+    publish_filtered_gps: true
+
+    wait_for_datum: true
+
+    datum: [
+      -23.55052780987302,
+      -47.455142399687226,
+      0.0
+    ]
+
+    use_sim_time: true

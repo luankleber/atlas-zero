@@ -3,10 +3,14 @@ import os
 from ament_index_python.packages import get_package_share_directory
 
 from launch import LaunchDescription
-from launch.actions import IncludeLaunchDescription, TimerAction
+from launch.actions import (
+    IncludeLaunchDescription,
+    TimerAction,
+    GroupAction,
+)
 from launch.launch_description_sources import PythonLaunchDescriptionSource
 
-from launch_ros.actions import Node
+from launch_ros.actions import Node, SetRemap
 
 
 def generate_launch_description():
@@ -15,13 +19,44 @@ def generate_launch_description():
 
     package_share = get_package_share_directory(package_name)
 
+    # =====================================================
+    # ARQUIVOS
+    # =====================================================
+
     world_file = os.path.join(
         package_share,
         'worlds',
         'solar-field.world'
     )
 
-    # Robot State Publisher
+    nav2_params_file = os.path.join(
+        package_share,
+        'config',
+        'nav2_params.yaml'
+    )
+
+    occupancy_map_file = os.path.join(
+        package_share,
+        'maps',
+        'atlas_occupancy.yaml'
+    )
+
+    keepout_map_file = os.path.join(
+        package_share,
+        'maps',
+        'atlas_keepout.yaml'
+    )
+
+    filter_info_file = os.path.join(
+        package_share,
+        'config',
+        'costmap_filter_info.yaml'
+    )
+
+    # =====================================================
+    # ROBOT STATE PUBLISHER
+    # =====================================================
+
     rsp = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
@@ -30,10 +65,15 @@ def generate_launch_description():
                 'rsp.launch.py'
             )
         ),
-        launch_arguments={'use_sim_time': 'true'}.items()
+        launch_arguments={
+            'use_sim_time': 'true'
+        }.items()
     )
 
-    # Gazebo Classic
+    # =====================================================
+    # GAZEBO
+    # =====================================================
+
     gazebo = IncludeLaunchDescription(
         PythonLaunchDescriptionSource(
             os.path.join(
@@ -47,7 +87,10 @@ def generate_launch_description():
         }.items()
     )
 
-    # Spawn robot
+    # =====================================================
+    # SPAWN DO ROBÔ
+    # =====================================================
+
     spawn_entity = Node(
         package='gazebo_ros',
         executable='spawn_entity.py',
@@ -56,7 +99,7 @@ def generate_launch_description():
             '-entity', 'atlas_zero',
             '-x', '0.0',
             '-y', '0.0',
-            '-z', '0.5',
+            '-z', '0.5'
         ],
         output='screen'
     )
@@ -66,14 +109,20 @@ def generate_launch_description():
         actions=[spawn_entity]
     )
 
-    # Motion Manager
+    # =====================================================
+    # MOTION MANAGER
+    # =====================================================
+
     motion_manager = Node(
         package=package_name,
         executable='motion_manager.py',
         output='screen'
     )
 
-    # ArUco Docking
+    # =====================================================
+    # ARUCO DOCKING
+    # =====================================================
+
     aruco_docking = Node(
         package=package_name,
         executable='aruco_docking.py',
@@ -85,7 +134,10 @@ def generate_launch_description():
         actions=[aruco_docking]
     )
 
-    # Docking Dashboard
+    # =====================================================
+    # DASHBOARD
+    # =====================================================
+
     docking_dashboard = Node(
         package=package_name,
         executable='docking_dashboard.py',
@@ -96,6 +148,211 @@ def generate_launch_description():
         period=9.0,
         actions=[docking_dashboard]
     )
+    
+    # =========================================================
+    # GPS + EKF GLOBAL
+    # =========================================================
+
+    ekf_global = Node(
+        package='robot_localization',
+        executable='ekf_node',
+        name='ekf_filter_node',
+        parameters=[
+            os.path.join(package_share, 'config', 'ekf_global.yaml')
+        ],
+        remappings=[
+            ('odometry/filtered', '/odometry/global')
+        ],
+        output='screen'
+    )
+
+    navsat_transform = Node(
+        package='robot_localization',
+        executable='navsat_transform_node',
+        name='navsat_transform_node',
+        parameters=[
+            os.path.join(package_share, 'config', 'navsat_transform.yaml')
+        ],
+        remappings=[
+            ('gps/fix', '/gps/fix'),
+            ('gps/filtered', '/gps/filtered'),
+            ('odometry/gps', '/odometry/gps'),
+            ('odometry/filtered', '/odometry/global')
+        ],
+        output='screen'
+    )
+
+    delayed_localization = TimerAction(
+        period=10.0,
+        actions=[
+            ekf_global,
+            navsat_transform
+        ]
+    )
+
+        # =====================================================
+    # MAP SERVER - LOCALIZAÇÃO GLOBAL VIA GPS
+    # =====================================================
+
+    map_server = Node(
+        package='nav2_map_server',
+        executable='map_server',
+        name='map_server',
+        parameters=[
+            {
+                'use_sim_time': True,
+                'yaml_filename': occupancy_map_file
+            }
+        ],
+        output='screen'
+    )
+
+    lifecycle_manager_map = Node(
+        package='nav2_lifecycle_manager',
+        executable='lifecycle_manager',
+        name='lifecycle_manager_map',
+        parameters=[
+            {
+                'use_sim_time': True,
+                'autostart': True,
+                'node_names': ['map_server']
+            }
+        ],
+        output='screen'
+    )
+
+    delayed_map_server = TimerAction(
+        period=12.0,
+        actions=[
+            map_server,
+            lifecycle_manager_map
+        ]
+    )
+
+    # =====================================================
+    # NAV2 - SOMENTE NAVEGAÇÃO
+    # =====================================================
+
+    navigation_launch_file = os.path.join(
+        get_package_share_directory('nav2_bringup'),
+        'launch',
+        'navigation_launch.py'
+    )
+
+    nav2 = GroupAction(
+        actions=[
+
+            SetRemap(
+                src='/cmd_vel',
+                dst='/nav_cmd_vel'
+            ),
+
+            SetRemap(
+                src='cmd_vel_smoothed',
+                dst='/nav_smoothed_cmd_vel'
+            ),
+
+            IncludeLaunchDescription(
+                PythonLaunchDescriptionSource(
+                    navigation_launch_file
+                ),
+                launch_arguments={
+
+                    'params_file': nav2_params_file,
+
+                    'use_sim_time': 'true',
+
+                    'autostart': 'true',
+
+                    'use_composition': 'False',
+
+                    'use_respawn': 'False',
+
+                    'log_level': 'info',
+
+                }.items()
+            )
+        ]
+    )
+
+    delayed_nav2 = TimerAction(
+        period=15.0,
+        actions=[nav2]
+    )
+    # =====================================================
+    # KEEPOUT MAP SERVER
+    # =====================================================
+
+    keepout_map_server = Node(
+        package='nav2_map_server',
+        executable='map_server',
+        name='keepout_map_server',
+
+        parameters=[
+            {
+                'use_sim_time': True,
+                'yaml_filename': keepout_map_file
+            }
+        ],
+
+        remappings=[
+            ('map', '/keepout_map')
+        ],
+
+        output='screen'
+    )
+
+    # =====================================================
+    # COSTMAP FILTER INFO SERVER
+    # =====================================================
+
+    costmap_filter_info_server = Node(
+        package='nav2_map_server',
+        executable='costmap_filter_info_server',
+        name='costmap_filter_info_server',
+
+        parameters=[
+            filter_info_file
+        ],
+
+        output='screen'
+    )
+
+    # =====================================================
+    # LIFECYCLE MANAGER - KEEPOUT
+    # =====================================================
+
+    lifecycle_manager_keepout = Node(
+        package='nav2_lifecycle_manager',
+        executable='lifecycle_manager',
+        name='lifecycle_manager_keepout',
+
+        parameters=[
+            {
+                'use_sim_time': True,
+                'autostart': True,
+                'node_names': [
+                    'keepout_map_server',
+                    'costmap_filter_info_server'
+                ]
+            }
+        ],
+
+        output='screen'
+    )
+
+    delayed_keepout = TimerAction(
+        period=15.0,
+        actions=[
+            keepout_map_server,
+            costmap_filter_info_server,
+            lifecycle_manager_keepout
+        ]
+    )
+
+    # =====================================================
+    # LAUNCH DESCRIPTION
+    # =====================================================
 
     return LaunchDescription([
         rsp,
@@ -103,5 +360,9 @@ def generate_launch_description():
         delayed_spawn,
         motion_manager,
         delayed_aruco,
-        delayed_dashboard
+        delayed_dashboard,
+        delayed_localization,
+        delayed_map_server,
+        delayed_nav2,
+        delayed_keepout,
     ])
