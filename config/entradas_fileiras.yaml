@@ -1,0 +1,6 @@
+# Cabeceiras na passagem central, entre as quatro linhas do campo simulado.
+# Coordenadas em metros no frame map, referentes ao centro de condução.
+entradas:
+  - {nome: "Corredor 1 · entrada central", x: 12.7, y: 5.75}
+  - {nome: "Corredor 2 · entrada central", x: 12.7, y: 8.85}
+  - {nome: "Corredor 3 · entrada central", x: 12.7, y: 11.95}

@@ -17,8 +17,8 @@ navsat_transform_node:
     wait_for_datum: true
 
     datum: [
-      -23.55052780987302,
-      -47.455142399687226,
+      -23.5505,
+      -47.4550,
       0.0
     ]
 

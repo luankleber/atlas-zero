@@ -29,6 +29,14 @@
 
     <link name="base_link"/>
 
+    <!-- Centro entre os quatro eixos de roda, referência de controle do Nav2. -->
+    <link name="base_drive"/>
+    <joint name="base_drive_joint" type="fixed">
+        <parent link="base_link"/>
+        <child link="base_drive"/>
+        <origin xyz="-0.021525 -0.2775 0" rpy="0 0 0"/>
+    </joint>
+
 
     <!-- ==================== CHASSIS ==================== -->
 

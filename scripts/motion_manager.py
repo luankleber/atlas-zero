@@ -1,15 +1,24 @@
 #!/usr/bin/env python3
 
+import math
 import time
 
 import rclpy
+from rclpy.clock import Clock, ClockType
 from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from sensor_msgs.msg import LaserScan, NavSatFix
 
 from geometry_msgs.msg import Twist
+from nav_msgs.msg import Odometry
+from nav2_msgs.msg import SpeedLimit
 from std_msgs.msg import String
 
 
 class MotionManager(Node):
+    # /clock e os sensores chegam por tópicos distintos no Gazebo (10 Hz).
+    clock_delivery_tolerance = 0.12
+
 
     def __init__(self):
         super().__init__('motion_manager')
@@ -26,10 +35,30 @@ class MotionManager(Node):
         self.nav_time = 0.0
 
         self.cmd_timeout = 0.5
+        self.auto_limit = math.inf
+        if self.declare_parameter('simulation_speed_control', False).value:
+            self.auto_limit = 0.80
+            self.limit_pub = self.create_publisher(SpeedLimit, '/simulation/auto_speed_limit', 1)
+            self.create_subscription(SpeedLimit, '/simulation/set_auto_speed_limit', self.limit_callback, 1)
+            # O controlador pode ativar ou reiniciar após o ajuste do operador.
+            self.create_timer(1.0, self.publish_speed_limit)
 
         # ==========================================
         # SUBSCRIBERS
         # ==========================================
+
+        # Zona conservadora no referencial laser_frame do Xacro (metros).
+        # Inclui o contorno da base e uma margem para a parada em AUTO.
+        self.stop_zone = self.declare_parameter(
+            'laser_stop_zone', [-0.47, 0.57, -0.68, 0.68]
+        ).value
+        self.scan_clear_time = -math.inf
+        self.fix_time = -math.inf
+        self.position_time = -math.inf
+        self.create_subscription(LaserScan, '/scan', self.scan_callback, qos_profile_sensor_data)
+        self.create_subscription(NavSatFix, '/gps/fix', self.fix_callback, qos_profile_sensor_data)
+
+        self.create_subscription(Odometry, '/odometry/global', self.position_callback, 10)
 
         self.manual_sub = self.create_subscription(
             Twist,
@@ -83,7 +112,8 @@ class MotionManager(Node):
 
         self.timer = self.create_timer(
             0.05,
-            self.publish_command
+            self.publish_command,
+            clock=Clock(clock_type=ClockType.STEADY_TIME)
         )
 
         self.get_logger().info(
@@ -93,6 +123,38 @@ class MotionManager(Node):
     # ==============================================
     # CALLBACKS DE VELOCIDADE
     # ==============================================
+
+    @staticmethod
+    def stamp_seconds(msg):
+        return msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
+
+    def scan_callback(self, msg):
+        self.scan_clear_time = -math.inf
+        if msg.header.frame_id != 'laser_frame' or not msg.ranges:
+            return
+        xmin, xmax, ymin, ymax = self.stop_zone
+        has_reading = False
+        for index, distance in enumerate(msg.ranges):
+            if distance == math.inf:
+                has_reading = True
+                continue
+            if not math.isfinite(distance) or not msg.range_min <= distance <= msg.range_max:
+                continue
+            has_reading = True
+            angle = msg.angle_min + index * msg.angle_increment
+            x = distance * math.cos(angle)
+            y = distance * math.sin(angle)
+            if xmin <= x <= xmax and ymin <= y <= ymax:
+                return
+        if has_reading:
+            self.scan_clear_time = self.stamp_seconds(msg)
+
+    def fix_callback(self, msg):
+        valid = msg.status.status >= 0 and all(map(math.isfinite, (msg.latitude, msg.longitude)))
+        self.fix_time = self.stamp_seconds(msg) if valid else -math.inf
+
+    def position_callback(self, msg):
+        self.position_time = self.stamp_seconds(msg)
 
     def manual_callback(self, msg):
         self.manual_cmd = msg
@@ -183,6 +245,20 @@ class MotionManager(Node):
     # ARBITRAGEM DE VELOCIDADE
     # ==============================================
 
+    def limit_callback(self, msg):
+        if not msg.percentage and 0.05 <= msg.speed_limit <= 0.80:
+            self.auto_limit = msg.speed_limit
+            self.publish_speed_limit()
+
+    def publish_speed_limit(self):
+        msg = SpeedLimit()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.speed_limit = self.auto_limit
+        self.limit_pub.publish(msg)
+
+    def sensor_fresh(self, now, stamp):
+        return -self.clock_delivery_tolerance <= now - stamp <= self.cmd_timeout
+
     def publish_command(self):
 
         now = time.monotonic()
@@ -194,6 +270,10 @@ class MotionManager(Node):
                 output = self.manual_cmd
 
         elif self.mode == 'AUTO':
+            sensor_now = self.get_clock().now().nanoseconds * 1e-9
+            if not self.sensor_fresh(sensor_now, self.scan_clear_time):
+                self.cmd_pub.publish(output)
+                return
 
             if self.auto_source == 'DOCKING':
 
@@ -202,8 +282,19 @@ class MotionManager(Node):
 
             elif self.auto_source == 'NAVIGATION':
 
-                if now - self.nav_time <= self.cmd_timeout:
+                position_fresh = all(
+                    self.sensor_fresh(sensor_now, stamp)
+                    for stamp in (self.fix_time, self.position_time)
+                )
+                if position_fresh and now - self.nav_time <= self.cmd_timeout:
                     output = self.nav_cmd
+
+            if abs(output.linear.x) > self.auto_limit:
+                scale = self.auto_limit / abs(output.linear.x)
+                limited = Twist()
+                limited.linear.x = output.linear.x * scale
+                limited.angular.z = output.angular.z * scale
+                output = limited
 
         self.cmd_pub.publish(output)
 

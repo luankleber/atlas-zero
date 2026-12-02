@@ -21,8 +21,8 @@
             <wheel_separation>0.655</wheel_separation>
             <wheel_separation>0.655</wheel_separation>
 
-            <wheel_diameter>0.1</wheel_diameter>
-            <wheel_diameter>0.1</wheel_diameter>
+            <wheel_diameter>0.25</wheel_diameter>
+            <wheel_diameter>0.25</wheel_diameter>
 
             <!-- ==================== MOTOR LIMITS ==================== -->
 

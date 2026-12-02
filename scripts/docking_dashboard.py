@@ -3,6 +3,12 @@
 import sys
 import time
 import math
+from pathlib import Path
+
+import cv2
+import numpy as np
+import yaml
+from ament_index_python.packages import get_package_share_directory
 
 import rclpy
 
@@ -18,6 +24,7 @@ from std_msgs.msg import Bool, String, Float32
 from cv_bridge import CvBridge
 
 from nav2_msgs.action import NavigateToPose
+from nav2_msgs.msg import SpeedLimit
 from action_msgs.msg import GoalStatus
 
 from PyQt5.QtWidgets import (
@@ -32,12 +39,13 @@ from PyQt5.QtWidgets import (
     QGridLayout,
     QSizePolicy,
     QSlider,
+    QComboBox,
     QDoubleSpinBox,
     QScrollArea
 )
 
-from PyQt5.QtCore import Qt, QTimer
-from PyQt5.QtGui import QImage, QPixmap
+from PyQt5.QtCore import Qt, QTimer, QPointF, QRectF, pyqtSignal
+from PyQt5.QtGui import QColor, QImage, QPainter, QPen, QPixmap, QPolygonF
 
 
 # =========================================================
@@ -111,6 +119,12 @@ class DockingROS(Node):
             '/manual_cmd_vel',
             10
         )
+
+        self.speed_tests = self.declare_parameter('simulation_speed_control', False).value
+        if self.speed_tests:
+            self.auto_limit = 0.80
+            self.limit_pub = self.create_publisher(SpeedLimit, '/simulation/set_auto_speed_limit', 1)
+            self.create_subscription(SpeedLimit, '/simulation/auto_speed_limit', self.limit_feedback, 1)
 
         # Subscribers
         self.image_sub = self.create_subscription(
@@ -319,7 +333,16 @@ class DockingROS(Node):
     # NAVIGATION
     # -----------------------------------------------------
 
-    def send_navigation_goal(self, x, y):
+    def limit_feedback(self, msg):
+        self.auto_limit = msg.speed_limit
+
+    def publish_speed_limit(self):
+        msg = SpeedLimit()
+        msg.header.stamp = self.get_clock().now().to_msg()
+        msg.speed_limit = self.auto_limit
+        self.limit_pub.publish(msg)
+
+    def send_navigation_goal(self, entry):
 
         if self.current_mode != 'AUTO':
             self.nav_status = 'ERRO: ATIVE AUTO'
@@ -333,7 +356,8 @@ class DockingROS(Node):
             self.nav_status = 'NAV2 INDISPONÍVEL'
             return
 
-        self.nav_status = 'ENVIANDO OBJETIVO'
+        self.nav_status = 'INDO AO DESTINO'
+        self.destination_name = entry['nome']
         self.nav_feedback = ''
 
         self.nav_active = True
@@ -350,14 +374,11 @@ class DockingROS(Node):
         goal.pose.header.frame_id = 'map'
         goal.pose.header.stamp = self.get_clock().now().to_msg()
 
-        goal.pose.pose.position.x = float(x)
-        goal.pose.pose.position.y = float(y)
+        goal.pose.pose.position.x = float(entry['x'])
+        goal.pose.pose.position.y = float(entry['y'])
         goal.pose.pose.position.z = 0.0
 
-        # Default orientation: facing +X
-        goal.pose.pose.orientation.x = 0.0
-        goal.pose.pose.orientation.y = 0.0
-        goal.pose.pose.orientation.z = 0.0
+        # A chegada é posicional; o operador escolhe a orientação de inspeção.
         goal.pose.pose.orientation.w = 1.0
 
         self.nav_goal_future = (
@@ -417,7 +438,6 @@ class DockingROS(Node):
 
             self.nav_goal_handle.cancel_goal_async()
             self.nav_status = 'CANCELANDO'
-            return
 
         result_future = goal_handle.get_result_async()
 
@@ -442,7 +462,13 @@ class DockingROS(Node):
         status = result.status
 
         if status == GoalStatus.STATUS_SUCCEEDED:
-            self.nav_status = 'MISSÃO CONCLUÍDA'
+            if not self.nav_cancel_pending and self.current_source == 'NAVIGATION':
+                self.stop_manual()
+                self.set_auto_source('NONE')
+                self.set_mode('MANUAL')
+                self.nav_status = f'{self.destination_name} · INSPEÇÃO MANUAL'
+            else:
+                self.nav_status = 'NAVEGAÇÃO ENCERRADA'
 
         elif status == GoalStatus.STATUS_CANCELED:
             self.nav_status = 'MISSÃO CANCELADA'
@@ -457,7 +483,8 @@ class DockingROS(Node):
         self.nav_goal_handle = None
         self.nav_cancel_pending = False
 
-        self.set_auto_source('NONE')
+        if self.current_source == 'NAVIGATION':
+            self.set_auto_source('NONE')
 
     def cancel_navigation(self):
 
@@ -495,6 +522,86 @@ class DockingROS(Node):
 # DASHBOARD
 # =========================================================
 
+class FieldMap(QWidget):
+    selected = pyqtSignal(float, float)
+    rejected = pyqtSignal(str)
+
+    def __init__(self, directory):
+        super().__init__()
+        meta = yaml.safe_load((directory / 'atlas_keepout_base.yaml').read_text())
+        self.mask = cv2.imread(str(directory / meta['image']), cv2.IMREAD_GRAYSCALE)
+        static = yaml.safe_load((directory / 'atlas_occupancy.yaml').read_text())
+        occupied = cv2.imread(str(directory / static['image']), cv2.IMREAD_GRAYSCALE)
+        if (self.mask is None or occupied is None or self.mask.shape != occupied.shape
+                or meta['origin'] != static['origin'] or meta['resolution'] != static['resolution']):
+            raise ValueError('Mapas de navegação ausentes ou incompatíveis')
+        self.x0, self.y0, angle = meta['origin']
+        if angle != 0:
+            raise ValueError('O mapa do campo requer uma grade alinhada ao frame map')
+        self.resolution = meta['resolution']
+        self.rows, self.cols = occupied.shape
+        rgb = np.empty((*occupied.shape, 3), np.uint8)
+        rgb[:] = (20, 37, 49)
+        rgb[::20, ::20] = (74, 109, 119)
+        rgb[self.mask == 0] = (81, 56, 74)
+        rgb[occupied < 100] = (188, 142, 153)
+        self.image = QImage(rgb.data, self.cols, self.rows, rgb.strides[0], QImage.Format_RGB888).copy()
+        self.pose = self.target = None
+        self.entries = []
+        self.setMinimumHeight(170)
+        self.setCursor(Qt.CrossCursor)
+
+    def extent(self):
+        scale = min((self.width()-16)/self.cols, (self.height()-16)/self.rows)
+        w, h = self.cols*scale, self.rows*scale
+        return QRectF((self.width()-w)/2, (self.height()-h)/2, w, h)
+
+    def point(self, x, y):
+        rect = self.extent()
+        unit = rect.width() / (self.cols * self.resolution)
+        return QPointF(rect.left() + (x-self.x0)*unit, rect.bottom() - (y-self.y0)*unit)
+
+    def mousePressEvent(self, event):
+        if event.button() != Qt.LeftButton:
+            return
+        rect = self.extent()
+        pos = event.localPos()
+        col = (pos.x()-rect.left()) / rect.width() * self.cols
+        row = (pos.y()-rect.top()) / rect.height() * self.rows
+        if not (0 <= col < self.cols and 0 <= row < self.rows):
+            return
+        if self.mask[int(row), int(col)] == 0:
+            self.rejected.emit('Área restrita. Selecione um ponto livre.')
+            return
+        # Usar o centro da célula também evita arredondar o destino para a vizinha.
+        self.selected.emit(self.x0+(int(col)+0.5)*self.resolution,
+                           self.y0+(self.rows-int(row)-0.5)*self.resolution)
+
+    def paintEvent(self, event):
+        painter = QPainter(self)
+        painter.setRenderHint(QPainter.Antialiasing)
+        painter.fillRect(self.rect(), QColor('#101b27'))
+        painter.drawImage(self.extent(), self.image)
+        for index, entry in enumerate(self.entries, 1):
+            pt = self.point(entry['x'], entry['y'])
+            painter.setPen(QColor('#b1c8db'))
+            painter.drawEllipse(pt, 3, 3)
+            painter.drawText(pt + QPointF(7, -5), str(index))
+        if self.target:
+            pt = self.point(*self.target)
+            painter.setPen(QPen(QColor('#ffcf70'), 2))
+            painter.drawEllipse(pt, 8, 8)
+            painter.drawLine(pt-QPointF(12, 0), pt+QPointF(12, 0))
+        if self.pose:
+            x, y, yaw = self.pose
+            painter.translate(self.point(x, y))
+            painter.rotate(-math.degrees(yaw))
+            painter.setPen(QPen(QColor('#dcfff7'), 1.5))
+            painter.setBrush(QColor('#16bba6'))
+            painter.drawPolygon(QPolygonF([QPointF(12, 0), QPointF(-8, -7),
+                                           QPointF(-4, 0), QPointF(-8, 7)]))
+
+
 class DockingDashboard(QMainWindow):
 
     def __init__(self, ros_node):
@@ -519,7 +626,7 @@ class DockingDashboard(QMainWindow):
 
         self.setStyleSheet("""
             QMainWindow {
-                background-color: #111827;
+                background-color: #101520;
             }
 
             QWidget {
@@ -528,8 +635,8 @@ class DockingDashboard(QMainWindow):
             }
 
             QFrame#panel {
-                background-color: #1F2937;
-                border: 1px solid #374151;
+                background-color: #1a2332;
+                border: 1px solid #364258;
                 border-radius: 10px;
             }
 
@@ -569,7 +676,7 @@ class DockingDashboard(QMainWindow):
 
             QLabel#camera {
                 background-color: #030712;
-                border: 1px solid #374151;
+                border: 1px solid #364258;
                 border-radius: 8px;
                 color: #6B7280;
                 font-size: 16px;
@@ -604,7 +711,7 @@ class DockingDashboard(QMainWindow):
             }
 
             QPushButton#direction {
-                background-color: #374151;
+                background-color: #364258;
                 color: white;
                 font-size: 20px;
                 padding: 8px;
@@ -625,12 +732,12 @@ class DockingDashboard(QMainWindow):
             }
 
             QPushButton:disabled {
-                background-color: #374151;
+                background-color: #364258;
                 color: #6B7280;
             }
 
             QSlider::groove:horizontal {
-                background: #374151;
+                background: #364258;
                 height: 6px;
                 border-radius: 3px;
             }
@@ -642,8 +749,8 @@ class DockingDashboard(QMainWindow):
                 border-radius: 8px;
             }
 
-            QDoubleSpinBox {
-                background-color: #111827;
+            QComboBox {
+                background-color: #101520;
                 border: 1px solid #4B5563;
                 border-radius: 5px;
                 padding: 6px;
@@ -731,7 +838,7 @@ class DockingDashboard(QMainWindow):
         title.setObjectName('title')
 
         subtitle = QLabel(
-            'AUTONOMOUS SOLAR INSPECTION SYSTEM'
+            'Centro de operações  /  Inspeção solar'
         )
         subtitle.setObjectName('subtitle')
 
@@ -763,6 +870,22 @@ class DockingDashboard(QMainWindow):
         left_column = QVBoxLayout()
         left_column.setSpacing(12)
 
+        map_panel = QFrame()
+        map_panel.setObjectName('panel')
+        map_layout = QVBoxLayout(map_panel)
+        map_layout.addWidget(self.create_section_title('MAPA DO CAMPO  /  NAVEGAÇÃO'))
+        self.field_map = FieldMap(Path(get_package_share_directory('atlas-zero')) / 'maps')
+        map_layout.addWidget(self.field_map, 1)
+        map_layout.addWidget(QLabel(
+            '<span style="color:#58d9bf">▲ Robô (GNSS)</span> &nbsp;&nbsp; '
+            '<span style="color:#ffcf70">⊕ Destino</span> &nbsp;&nbsp; '
+            '<span style="color:#b1c8db">○ Entradas</span> &nbsp;&nbsp; '
+            '<span style="color:#ca99b0">■ Faixa restrita</span>'
+        ))
+        self.map_hint = QLabel('Clique em uma área livre para marcar o destino.')
+        map_layout.addWidget(self.map_hint)
+        left_column.addWidget(map_panel, 4)
+
         # CAMERA
         camera_panel = QFrame()
         camera_panel.setObjectName('panel')
@@ -770,18 +893,18 @@ class DockingDashboard(QMainWindow):
         camera_layout = QVBoxLayout(camera_panel)
         camera_layout.setContentsMargins(12, 12, 12, 12)
 
-        camera_title = QLabel('FRONT CAMERA')
+        camera_title = QLabel('CÂMERA FRONTAL  /  ARUCO')
         camera_title.setObjectName('section')
 
         camera_layout.addWidget(camera_title)
 
         self.camera_label = QLabel(
-            'WAITING FOR CAMERA...'
+            'Aguardando imagem da câmera'
         )
 
         self.camera_label.setObjectName('camera')
         self.camera_label.setAlignment(Qt.AlignCenter)
-        self.camera_label.setMinimumSize(480, 300)
+        self.camera_label.setMinimumSize(250, 130)
 
         self.camera_label.setSizePolicy(
             QSizePolicy.Expanding,
@@ -800,39 +923,39 @@ class DockingDashboard(QMainWindow):
         telemetry_layout.setContentsMargins(12, 12, 12, 12)
 
         telemetry_layout.addWidget(
-            self.create_section_title('ROBOT TELEMETRY')
+            self.create_section_title('TELEMETRIA')
         )
 
         telemetry_grid = QGridLayout()
         telemetry_grid.setSpacing(8)
 
         panel, self.position_label = self.create_metric(
-            'MAP POSITION', '-- / --'
+            'POSIÇÃO NO MAPA', '-- / --'
         )
         telemetry_grid.addWidget(panel, 0, 0)
 
         panel, self.orientation_label = self.create_metric(
-            'ORIENTATION', '--'
+            'ORIENTAÇÃO', '--'
         )
         telemetry_grid.addWidget(panel, 0, 1)
 
         panel, self.gps_label = self.create_metric(
-            'GPS STATUS', 'WAITING'
+            'SINAL GPS', 'WAITING'
         )
         telemetry_grid.addWidget(panel, 0, 2)
 
         panel, self.lidar_label = self.create_metric(
-            'LIDAR MIN RANGE', '--'
+            'OBSTÁCULO MAIS PRÓXIMO', '--'
         )
         telemetry_grid.addWidget(panel, 1, 0)
 
         panel, self.velocity_label = self.create_metric(
-            'VELOCITY', '--'
+            'VELOCIDADE', '--'
         )
         telemetry_grid.addWidget(panel, 1, 1)
 
         panel, self.gps_coordinates_label = self.create_metric(
-            'GPS COORDINATES', '--'
+            'LATITUDE / LONGITUDE', '--'
         )
         telemetry_grid.addWidget(panel, 1, 2)
 
@@ -861,16 +984,16 @@ class DockingDashboard(QMainWindow):
         control_layout.setSpacing(8)
 
         control_layout.addWidget(
-            self.create_section_title('ROBOT CONTROL')
+            self.create_section_title('CONTROLE DO ROBÔ')
         )
 
-        self.auto_button = QPushButton('AUTO MODE')
+        self.auto_button = QPushButton('MODO AUTO')
         self.auto_button.setObjectName('start')
         self.auto_button.clicked.connect(
             self.arm_auto_mode
         )
 
-        self.manual_button = QPushButton('MANUAL MODE')
+        self.manual_button = QPushButton('MODO MANUAL')
         self.manual_button.setObjectName('manual')
         self.manual_button.clicked.connect(
             self.manual_mode
@@ -882,8 +1005,8 @@ class DockingDashboard(QMainWindow):
             self.start_docking
         )
 
-        control_layout.addWidget(self.auto_button)
-        control_layout.addWidget(self.manual_button)
+        header.addWidget(self.auto_button)
+        header.addWidget(self.manual_button)
         control_layout.addWidget(self.dock_button)
 
         self.marker_label = QLabel('ARUCO MARKER: ID 42')
@@ -894,7 +1017,7 @@ class DockingDashboard(QMainWindow):
         control_layout.addWidget(self.marker_label)
 
         control_layout.addWidget(
-            self.create_section_title('DOCKING DISTANCE')
+            self.create_section_title('DISTÂNCIA À DOCK')
         )
 
         self.distance_label = QLabel('--.-- m')
@@ -904,12 +1027,12 @@ class DockingDashboard(QMainWindow):
 
         # SPEED
         control_layout.addWidget(
-            self.create_section_title('MANUAL SPEED')
+            self.create_section_title('VELOCIDADE MANUAL')
         )
 
         linear_header = QHBoxLayout()
 
-        linear_header.addWidget(QLabel('Linear velocity'))
+        linear_header.addWidget(QLabel('Velocidade linear'))
 
         self.linear_value_label = QLabel('0.20 m/s')
 
@@ -929,7 +1052,7 @@ class DockingDashboard(QMainWindow):
 
         angular_header = QHBoxLayout()
 
-        angular_header.addWidget(QLabel('Angular velocity'))
+        angular_header.addWidget(QLabel('Velocidade angular'))
 
         self.angular_value_label = QLabel('0.60 rad/s')
 
@@ -947,9 +1070,9 @@ class DockingDashboard(QMainWindow):
 
         control_layout.addWidget(self.angular_slider)
 
-        # MANUAL MOVEMENT
+        # CONDUÇÃO MANUAL
         control_layout.addWidget(
-            self.create_section_title('MANUAL MOVEMENT')
+            self.create_section_title('CONDUÇÃO MANUAL')
         )
 
         control_layout.addWidget(
@@ -983,13 +1106,13 @@ class DockingDashboard(QMainWindow):
 
         control_layout.addLayout(direction_grid)
 
-        self.stop_button = QPushButton('STOP')
+        self.stop_button = QPushButton('PARAR')
         self.stop_button.setObjectName('stop')
         self.stop_button.clicked.connect(
             self.stop_robot
         )
 
-        control_layout.addWidget(self.stop_button)
+        header.addWidget(self.stop_button)
 
         right_layout.addWidget(control_panel)
 
@@ -1002,48 +1125,53 @@ class DockingDashboard(QMainWindow):
         navigation_layout.setSpacing(9)
 
         navigation_layout.addWidget(
-            self.create_section_title('AUTONOMOUS NAVIGATION')
+            self.create_section_title('NAVEGAÇÃO')
         )
 
-        navigation_layout.addWidget(
-            QLabel('Goal coordinates — MAP frame')
+        navigation_layout.addWidget(QLabel('Destino da navegação'))
+        self.row_entry = QComboBox()
+        config = Path(get_package_share_directory('atlas-zero')) / 'config' / 'entradas_fileiras.yaml'
+        for entry in yaml.safe_load(config.read_text())['entradas']:
+            self.row_entry.addItem(entry['nome'], entry)
+            self.field_map.entries.append(entry)
+        self.row_entry.addItem('Coordenadas manuais (map)', None)
+        navigation_layout.addWidget(self.row_entry)
+
+        self.xy_panel = QWidget()
+        xy_layout = QHBoxLayout(self.xy_panel)
+        xy_layout.setContentsMargins(0, 0, 0, 0)
+        self.goal_x, self.goal_y = QDoubleSpinBox(), QDoubleSpinBox()
+        for axis, field, initial in [('X', self.goal_x, 15.0), ('Y', self.goal_y, 3.0)]:
+            field.setPrefix(f'{axis} ')
+            field.setSuffix(' m')
+            field.setDecimals(3)
+            field.setRange(-1000.0, 1000.0)
+            field.setValue(initial)
+            xy_layout.addWidget(field)
+        navigation_layout.addWidget(self.xy_panel)
+        self.xy_panel.hide()
+        self.row_entry.currentIndexChanged.connect(
+            lambda _: self.xy_panel.setVisible(self.row_entry.currentData() is None)
         )
 
-        coordinates_layout = QGridLayout()
+        self.field_map.selected.connect(self.select_map_target)
+        self.field_map.rejected.connect(self.map_hint.setText)
+        self.row_entry.currentIndexChanged.connect(self.refresh_map_target)
+        self.goal_x.valueChanged.connect(self.refresh_map_target)
+        self.goal_y.valueChanged.connect(self.refresh_map_target)
+        self.refresh_map_target()
 
-        coordinates_layout.addWidget(
-            QLabel('X:'), 0, 0
-        )
+        if self.ros_node.speed_tests:
+            self.auto_speed_label = QLabel()
+            self.auto_speed_slider = QSlider(Qt.Horizontal)
+            self.auto_speed_slider.setRange(5, 80)
+            self.auto_speed_slider.setValue(round(self.ros_node.auto_limit * 100))
+            self.auto_speed_slider.valueChanged.connect(self.update_auto_limit)
+            navigation_layout.addWidget(self.auto_speed_label)
+            navigation_layout.addWidget(self.auto_speed_slider)
+            self.auto_speed_label.setText(f'Limite linear AUTO (simulação): {self.ros_node.auto_limit:.2f} m/s')
 
-        self.goal_x = QDoubleSpinBox()
-        self.goal_x.setRange(-1000.0, 1000.0)
-        self.goal_x.setDecimals(3)
-        self.goal_x.setSingleStep(0.5)
-        self.goal_x.setValue(15.0)
-
-        coordinates_layout.addWidget(
-            self.goal_x, 0, 1
-        )
-
-        coordinates_layout.addWidget(
-            QLabel('Y:'), 1, 0
-        )
-
-        self.goal_y = QDoubleSpinBox()
-        self.goal_y.setRange(-1000.0, 1000.0)
-        self.goal_y.setDecimals(3)
-        self.goal_y.setSingleStep(0.5)
-        self.goal_y.setValue(3.0)
-
-        coordinates_layout.addWidget(
-            self.goal_y, 1, 1
-        )
-
-        navigation_layout.addLayout(coordinates_layout)
-
-        self.navigate_button = QPushButton(
-            'SEND NAVIGATION GOAL'
-        )
+        self.navigate_button = QPushButton('IR ATÉ O DESTINO')
 
         self.navigate_button.setObjectName('navigate')
         self.navigate_button.clicked.connect(
@@ -1053,7 +1181,7 @@ class DockingDashboard(QMainWindow):
         navigation_layout.addWidget(self.navigate_button)
 
         self.cancel_navigation_button = QPushButton(
-            'CANCEL NAVIGATION'
+            'CANCELAR NAVEGAÇÃO'
         )
 
         self.cancel_navigation_button.setObjectName('cancel')
@@ -1066,7 +1194,7 @@ class DockingDashboard(QMainWindow):
         )
 
         navigation_layout.addWidget(
-            self.create_section_title('NAVIGATION STATUS')
+            self.create_section_title('MISSÃO')
         )
 
         self.nav_status_label = QLabel('AGUARDANDO')
@@ -1095,12 +1223,12 @@ class DockingDashboard(QMainWindow):
             self.nav_server_label
         )
 
-        right_layout.addWidget(navigation_panel)
+        right_layout.insertWidget(0, navigation_panel)
         right_layout.addStretch()
 
         scroll.setWidget(right_widget)
 
-        content.addWidget(scroll, 1)
+        content.addWidget(scroll, 2)
 
         main_layout.addLayout(content, 1)
 
@@ -1283,15 +1411,37 @@ class DockingDashboard(QMainWindow):
         if self.ros_node.current_mode != 'AUTO':
 
             self.ros_node.nav_status = (
-                'ERRO: ATIVE AUTO MODE PRIMEIRO'
+                'ERRO: ATIVE MODO AUTO PRIMEIRO'
             )
 
             return
 
-        x = self.goal_x.value()
-        y = self.goal_y.value()
+        entry = self.row_entry.currentData()
+        if entry is None:
+            x, y = self.goal_x.value(), self.goal_y.value()
+            entry = {'nome': f'XY ({x:.3f}, {y:.3f})', 'x': x, 'y': y}
+        self.ros_node.send_navigation_goal(entry)
 
-        self.ros_node.send_navigation_goal(x, y)
+    def select_map_target(self, x, y):
+        if self.ros_node.nav_active:
+            self.map_hint.setText('Cancele ou conclua a navegação para escolher outro destino.')
+            return
+        self.row_entry.setCurrentIndex(self.row_entry.count()-1)
+        self.goal_x.setValue(x)
+        self.goal_y.setValue(y)
+        self.map_hint.setText(f'Destino marcado em ({x:.2f}, {y:.2f}) m. Envie pelo painel de navegação.')
+
+    def refresh_map_target(self):
+        entry = self.row_entry.currentData()
+        self.field_map.target = ((entry['x'], entry['y']) if entry
+                                 else (self.goal_x.value(), self.goal_y.value()))
+        self.field_map.update()
+        self.map_hint.setText('Clique em uma área livre para marcar o destino.')
+
+    def update_auto_limit(self, value):
+        self.ros_node.auto_limit = value / 100.0
+        self.auto_speed_label.setText(f'Limite linear AUTO (simulação): {value / 100:.2f} m/s')
+        self.ros_node.publish_speed_limit()
 
     def cancel_navigation(self):
 
@@ -1357,7 +1507,7 @@ class DockingDashboard(QMainWindow):
             self.pressed_keys.discard(direction)
 
     # -----------------------------------------------------
-    # MANUAL MOVEMENT
+    # CONDUÇÃO MANUAL
     # -----------------------------------------------------
 
     def update_manual_control(self):
@@ -1413,6 +1563,12 @@ class DockingDashboard(QMainWindow):
 
         node = self.ros_node
 
+        self.field_map.pose = ((node.position_x, node.position_y, node.yaw)
+                               if self.fresh(node.last_odom_time) else None)
+        self.field_map.update()
+        self.row_entry.setEnabled(not node.nav_active)
+        self.xy_panel.setEnabled(not node.nav_active)
+
         state = node.current_state
         mode = node.current_mode
         source = node.current_source
@@ -1437,14 +1593,14 @@ class DockingDashboard(QMainWindow):
         # Mode
         if mode == 'AUTO':
 
-            self.mode_label.setText('AUTO MODE')
+            self.mode_label.setText('MODO AUTO')
             self.mode_label.setStyleSheet(
                 'font-size: 14px; font-weight: bold; color: #34D399;'
             )
 
         else:
 
-            self.mode_label.setText('MANUAL MODE')
+            self.mode_label.setText('MODO MANUAL')
             self.mode_label.setStyleSheet(
                 'font-size: 14px; font-weight: bold; color: #60A5FA;'
             )
@@ -1582,6 +1738,14 @@ class DockingDashboard(QMainWindow):
             self.nav_server_label.setStyleSheet(
                 'color: #EF4444; font-size: 12px;'
             )
+
+        if node.speed_tests and not self.auto_speed_slider.isSliderDown():
+            value = round(node.auto_limit * 100)
+            if self.auto_speed_slider.value() != value:
+                self.auto_speed_slider.blockSignals(True)
+                self.auto_speed_slider.setValue(value)
+                self.auto_speed_slider.blockSignals(False)
+                self.auto_speed_label.setText(f'Limite linear AUTO (simulação): {node.auto_limit:.2f} m/s')
 
         self.nav_status_label.setText(
             node.nav_status

@@ -116,6 +116,7 @@ def generate_launch_description():
     motion_manager = Node(
         package=package_name,
         executable='motion_manager.py',
+        parameters=[{'use_sim_time': True, 'simulation_speed_control': True}],
         output='screen'
     )
 
@@ -141,6 +142,7 @@ def generate_launch_description():
     docking_dashboard = Node(
         package=package_name,
         executable='docking_dashboard.py',
+        parameters=[{'use_sim_time': True, 'simulation_speed_control': True}],
         output='screen'
     )
 
@@ -150,19 +152,13 @@ def generate_launch_description():
     )
     
     # =========================================================
-    # GPS + EKF GLOBAL
+    # LOCALIZAÇÃO GLOBAL POR GPS
     # =========================================================
 
-    ekf_global = Node(
-        package='robot_localization',
-        executable='ekf_node',
-        name='ekf_filter_node',
-        parameters=[
-            os.path.join(package_share, 'config', 'ekf_global.yaml')
-        ],
-        remappings=[
-            ('odometry/filtered', '/odometry/global')
-        ],
+    gps_localization = Node(
+        package=package_name,
+        executable='gps_localization.py',
+        parameters=[{'use_sim_time': True}],
         output='screen'
     )
 
@@ -177,7 +173,7 @@ def generate_launch_description():
             ('gps/fix', '/gps/fix'),
             ('gps/filtered', '/gps/filtered'),
             ('odometry/gps', '/odometry/gps'),
-            ('odometry/filtered', '/odometry/global')
+            ('odometry/filtered', '/odom')
         ],
         output='screen'
     )
@@ -185,7 +181,7 @@ def generate_launch_description():
     delayed_localization = TimerAction(
         period=10.0,
         actions=[
-            ekf_global,
+            gps_localization,
             navsat_transform
         ]
     )
@@ -318,6 +314,30 @@ def generate_launch_description():
         output='screen'
     )
 
+    # A margem para o centro da base pertence ao planejador global.
+    # O controlador local testa o footprint contra a máscara física.
+    global_keepout_map = Node(
+        package='nav2_map_server',
+        executable='map_server',
+        name='global_keepout_map_server',
+        parameters=[{'use_sim_time': True, 'yaml_filename': os.path.join(
+            package_share, 'maps', 'atlas_keepout_base.yaml'
+        )}],
+        remappings=[('map', '/keepout_base_map')],
+        output='screen'
+    )
+    global_keepout_info = Node(
+        package='nav2_map_server',
+        executable='costmap_filter_info_server',
+        name='global_keepout_info_server',
+        parameters=[{
+            'use_sim_time': True, 'type': 0, 'base': 0.0, 'multiplier': 1.0,
+            'filter_info_topic': '/global_keepout_filter_info',
+            'mask_topic': '/keepout_base_map'
+        }],
+        output='screen'
+    )
+
     # =====================================================
     # LIFECYCLE MANAGER - KEEPOUT
     # =====================================================
@@ -333,7 +353,9 @@ def generate_launch_description():
                 'autostart': True,
                 'node_names': [
                     'keepout_map_server',
-                    'costmap_filter_info_server'
+                    'costmap_filter_info_server',
+                    'global_keepout_map_server',
+                    'global_keepout_info_server'
                 ]
             }
         ],
@@ -346,6 +368,8 @@ def generate_launch_description():
         actions=[
             keepout_map_server,
             costmap_filter_info_server,
+            global_keepout_map,
+            global_keepout_info,
             lifecycle_manager_keepout
         ]
     )
