@@ -1,0 +1,791 @@
+/* =========================================================
+ * ATLAS ZERO — Liquid Crystal HUD (Apple-Inspired Dark)
+ * ========================================================= */
+
+QMainWindow,
+QWidget {
+    color: #E2E8F0;
+    font-family: "Inter", "SF Pro Display", "Segoe UI", "Nimbus Sans", "Liberation Sans", "DejaVu Sans", sans-serif;
+    background: transparent;
+}
+
+/* =========================================================
+ * SUB-CONTAINERS & CARDS
+ * ========================================================= */
+
+QFrame#metricCard {
+    background-color: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 11px;
+}
+
+QFrame#metricCard:hover {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(56, 189, 248, 0.24);
+}
+
+QFrame#recessedBox {
+    background-color: rgba(6, 9, 17, 0.55);
+    border: 1px solid rgba(255, 255, 255, 0.065);
+    border-radius: 10px;
+}
+
+QFrame#mapViewportFrame {
+    background-color: #101b27;
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 10px;
+}
+
+QFrame#modeSwitchFrame {
+    background-color: rgba(6, 9, 17, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 10px;
+}
+
+QFrame#headerDivider {
+    background-color: rgba(255, 255, 255, 0.09);
+    min-width: 1px;
+    max-width: 1px;
+}
+
+/* =========================================================
+ * TYPOGRAPHY & HIERARCHY
+ * ========================================================= */
+
+QLabel#brandTitle {
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: 1.8px;
+    color: #F8FAFC;
+}
+
+QLabel#brandSubtitle {
+    font-size: 10px;
+    font-weight: 500;
+    letter-spacing: 0.9px;
+    color: #94A3B8;
+}
+
+QLabel#panelTitle {
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: #CBD5E1;
+}
+
+QLabel#panelMeta {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 10px;
+    font-weight: 600;
+    color: #7DD3FC;
+    background-color: rgba(56, 189, 248, 0.10);
+    border: 1px solid rgba(56, 189, 248, 0.22);
+    border-radius: 6px;
+    padding: 3px 8px;
+}
+
+QLabel#metricLabel {
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.8px;
+    color: #94A3B8;
+}
+
+QLabel#metric {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 17px;
+    font-weight: 700;
+    color: #F8FAFC;
+}
+
+QLabel#metricCompact {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 13px;
+    font-weight: 600;
+    color: #F1F5F9;
+}
+
+QLabel#metric[hudState="ok"],
+QLabel#metricCompact[hudState="ok"] {
+    color: #34D399;
+}
+
+QLabel#metric[hudState="warn"],
+QLabel#metricCompact[hudState="warn"] {
+    color: #FBBF24;
+}
+
+QLabel#metric[hudState="danger"],
+QLabel#metricCompact[hudState="danger"] {
+    color: #F87171;
+}
+
+QLabel#metric[hudState="offline"],
+QLabel#metricCompact[hudState="offline"] {
+    color: #64748B;
+}
+
+QLabel#monoValue {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #7DD3FC;
+}
+
+QLabel#fieldLabel {
+    font-size: 12px;
+    font-weight: 500;
+    color: #CBD5E1;
+}
+
+QLabel#hint {
+    font-size: 11px;
+    color: #94A3B8;
+}
+
+QLabel#legendChip {
+    font-size: 10px;
+    font-weight: 600;
+    color: #CBD5E1;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    border-radius: 6px;
+    padding: 3px 8px;
+}
+
+/* =========================================================
+ * STATUS CHIPS & BADGES
+ * ========================================================= */
+
+QLabel#healthChip {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.6px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94A3B8;
+}
+
+QLabel#healthChip[hudState="ok"] {
+    background-color: rgba(16, 185, 129, 0.12);
+    border-color: rgba(52, 211, 153, 0.30);
+    color: #34D399;
+}
+
+QLabel#healthChip[hudState="warn"] {
+    background-color: rgba(245, 158, 11, 0.14);
+    border-color: rgba(251, 191, 36, 0.35);
+    color: #FBBF24;
+}
+
+QLabel#healthChip[hudState="danger"] {
+    background-color: rgba(239, 68, 68, 0.14);
+    border-color: rgba(248, 113, 113, 0.35);
+    color: #F87171;
+}
+
+QLabel#modeBadge {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    padding: 5px 10px;
+    border-radius: 7px;
+    background-color: rgba(56, 189, 248, 0.12);
+    border: 1px solid rgba(56, 189, 248, 0.28);
+    color: #7DD3FC;
+}
+
+QLabel#modeBadge[hudState="auto"] {
+    background-color: rgba(16, 185, 129, 0.14);
+    border-color: rgba(52, 211, 153, 0.35);
+    color: #34D399;
+}
+
+QLabel#stateBadge {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.9px;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background-color: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    color: #94A3B8;
+}
+
+QLabel#stateBadge[hudState="IDLE"] {
+    color: #94A3B8;
+    border-color: rgba(148, 163, 184, 0.22);
+}
+
+QLabel#stateBadge[hudState="SEARCHING"] {
+    color: #FBBF24;
+    background-color: rgba(251, 191, 36, 0.13);
+    border-color: rgba(251, 191, 36, 0.38);
+}
+
+QLabel#stateBadge[hudState="ALIGNING"] {
+    color: #38BDF8;
+    background-color: rgba(56, 189, 248, 0.13);
+    border-color: rgba(56, 189, 248, 0.38);
+}
+
+QLabel#stateBadge[hudState="APPROACHING"] {
+    color: #34D399;
+    background-color: rgba(52, 211, 153, 0.14);
+    border-color: rgba(52, 211, 153, 0.40);
+}
+
+QLabel#stateBadge[hudState="DOCKED"] {
+    color: #22C55E;
+    background-color: rgba(34, 197, 94, 0.18);
+    border-color: rgba(34, 197, 94, 0.48);
+}
+
+QLabel#stateBadge[hudState="LOST"] {
+    color: #F87171;
+    background-color: rgba(239, 68, 68, 0.16);
+    border-color: rgba(248, 113, 113, 0.45);
+}
+
+QLabel#navStatus {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 13px;
+    font-weight: 700;
+    color: #F8FAFC;
+}
+
+QLabel#navFeedback {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 11px;
+    color: #94A3B8;
+}
+
+QLabel#navServer {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 10px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 6px;
+    background-color: rgba(255, 255, 255, 0.04);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    color: #94A3B8;
+}
+
+QLabel#navServer[hudState="connected"] {
+    color: #34D399;
+    background-color: rgba(16, 185, 129, 0.12);
+    border-color: rgba(52, 211, 153, 0.28);
+}
+
+QLabel#navServer[hudState="disconnected"] {
+    color: #F87171;
+    background-color: rgba(239, 68, 68, 0.12);
+    border-color: rgba(248, 113, 113, 0.28);
+}
+
+/* =========================================================
+ * CAMERA VIEWPORT
+ * ========================================================= */
+
+QLabel#camera {
+    background-color: #05080F;
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 10px;
+    color: #64748B;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+/* =========================================================
+ * BUTTONS — SEGMENTED, PRIMARY, SECONDARY, E-STOP, D-PAD
+ * ========================================================= */
+
+/* Segmented Mode Control */
+QPushButton#segManual,
+QPushButton#segAuto {
+    background-color: transparent;
+    border: 1px solid transparent;
+    border-radius: 7px;
+    padding: 6px 14px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.8px;
+    color: #94A3B8;
+}
+
+QPushButton#segManual:hover,
+QPushButton#segAuto:hover {
+    background-color: rgba(255, 255, 255, 0.06);
+    color: #F8FAFC;
+}
+
+QPushButton#segManual[hudActive="true"],
+QPushButton#segManual[hudActive="true"]:disabled {
+    background-color: rgba(56, 189, 248, 0.20);
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #F8FAFC;
+}
+
+QPushButton#segAuto[hudActive="true"],
+QPushButton#segAuto[hudActive="true"]:disabled {
+    background-color: rgba(16, 185, 129, 0.22);
+    border: 1px solid rgba(52, 211, 153, 0.48);
+    color: #ECFDF5;
+}
+
+/* Standard & Primary Actions */
+QPushButton {
+    background-color: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 9px;
+    padding: 9px 14px;
+    color: #F8FAFC;
+    font-size: 12px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+}
+
+QPushButton:hover {
+    background-color: rgba(255, 255, 255, 0.09);
+    border: 1px solid rgba(56, 189, 248, 0.55);
+}
+
+QPushButton:pressed {
+    background-color: rgba(56, 189, 248, 0.22);
+}
+
+QPushButton#primaryAction {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 rgba(56, 189, 248, 0.24),
+        stop: 1 rgba(14, 165, 233, 0.16)
+    );
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    color: #F0F9FF;
+    font-weight: 700;
+}
+
+QPushButton#primaryAction:hover {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 rgba(56, 189, 248, 0.34),
+        stop: 1 rgba(14, 165, 233, 0.24)
+    );
+    border: 1px solid #38BDF8;
+    color: #FFFFFF;
+}
+
+QPushButton#primaryAction:pressed {
+    background-color: rgba(2, 132, 199, 0.45);
+}
+
+QPushButton#dockAction {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 rgba(20, 184, 166, 0.24),
+        stop: 1 rgba(13, 148, 136, 0.15)
+    );
+    border: 1px solid rgba(45, 212, 191, 0.42);
+    color: #F0FDFA;
+    font-weight: 700;
+}
+
+QPushButton#dockAction:hover {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 rgba(45, 212, 191, 0.34),
+        stop: 1 rgba(20, 184, 166, 0.22)
+    );
+    border: 1px solid #2DD4BF;
+    color: #FFFFFF;
+}
+
+QPushButton#dockAction[hudActive="true"],
+QPushButton#dockAction[hudActive="true"]:disabled {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 rgba(20, 184, 166, 0.22),
+        stop: 1 rgba(13, 148, 136, 0.16)
+    );
+    border: 1px solid rgba(45, 212, 191, 0.55);
+    color: #5EEAD4;
+}
+
+QPushButton#secondaryAction {
+    background-color: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    color: #E2E8F0;
+}
+
+QPushButton#secondaryAction:hover {
+    background-color: rgba(245, 158, 11, 0.18);
+    border: 1px solid rgba(251, 191, 36, 0.55);
+    color: #FEF3C7;
+}
+
+/* Emergency Stop (E-STOP) */
+QPushButton#stop {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 rgba(239, 68, 68, 0.36),
+        stop: 1 rgba(185, 28, 28, 0.26)
+    );
+    border: 1px solid rgba(248, 113, 113, 0.80);
+    border-radius: 10px;
+    padding: 8px 16px;
+    color: #FEF2F2;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.1px;
+}
+
+QPushButton#stop:hover {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 0, y2: 1,
+        stop: 0 rgba(239, 68, 68, 0.54),
+        stop: 1 rgba(220, 38, 38, 0.42)
+    );
+    border: 1px solid #FCA5A5;
+    color: #FFFFFF;
+}
+
+QPushButton#stop:pressed {
+    background-color: rgba(220, 38, 38, 0.78);
+    border: 1px solid #FECACA;
+}
+
+/* Tactile D-Pad Keys */
+QPushButton#direction {
+    background-color: rgba(255, 255, 255, 0.055);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    border-radius: 10px;
+    padding: 6px;
+}
+
+QPushButton#direction:hover {
+    background-color: rgba(56, 189, 248, 0.16);
+    border: 1px solid rgba(56, 189, 248, 0.52);
+}
+
+QPushButton#direction:pressed {
+    background-color: rgba(56, 189, 248, 0.34);
+    border: 1px solid #7DD3FC;
+}
+
+QPushButton#directionStop {
+    background-color: rgba(239, 68, 68, 0.20);
+    border: 1px solid rgba(248, 113, 113, 0.50);
+    border-radius: 10px;
+    padding: 6px;
+}
+
+QPushButton#directionStop:hover {
+    background-color: rgba(239, 68, 68, 0.36);
+    border: 1px solid #EF4444;
+}
+
+QPushButton#directionStop:pressed {
+    background-color: rgba(220, 38, 38, 0.58);
+}
+
+QPushButton:disabled,
+QPushButton#primaryAction:disabled,
+QPushButton#dockAction:disabled,
+QPushButton#secondaryAction:disabled,
+QPushButton#direction:disabled {
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    color: rgba(148, 163, 184, 0.36);
+}
+
+/* =========================================================
+ * SLIDERS & TELEMETRY PROGRESS BARS
+ * ========================================================= */
+
+QSlider::groove:horizontal {
+    background: rgba(255, 255, 255, 0.08);
+    height: 5px;
+    border-radius: 2px;
+}
+
+QSlider::sub-page:horizontal {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 1, y2: 0,
+        stop: 0 #0284C7,
+        stop: 1 #38BDF8
+    );
+    border-radius: 2px;
+}
+
+QSlider::handle:horizontal {
+    background: #F8FAFC;
+    border: 2px solid #38BDF8;
+    width: 12px;
+    height: 12px;
+    margin: -5px 0;
+    border-radius: 8px;
+}
+
+QSlider::handle:horizontal:hover {
+    background: #FFFFFF;
+    border: 2px solid #7DD3FC;
+}
+
+QSlider::handle:horizontal:disabled {
+    background: #334155;
+    border: 2px solid #475569;
+}
+
+QProgressBar#hudBar {
+    background-color: rgba(255, 255, 255, 0.06);
+    border: none;
+    border-radius: 3px;
+    min-height: 6px;
+    max-height: 6px;
+}
+
+QProgressBar#hudBar::chunk {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 1, y2: 0,
+        stop: 0 #0EA5E9,
+        stop: 1 #38BDF8
+    );
+    border-radius: 3px;
+}
+
+QProgressBar#hudBar[hudLevel="ok"]::chunk {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 1, y2: 0,
+        stop: 0 #059669,
+        stop: 1 #34D399
+    );
+}
+
+QProgressBar#hudBar[hudLevel="warn"]::chunk {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 1, y2: 0,
+        stop: 0 #D97706,
+        stop: 1 #FBBF24
+    );
+}
+
+QProgressBar#hudBar[hudLevel="danger"]::chunk {
+    background: qlineargradient(
+        x1: 0, y1: 0, x2: 1, y2: 0,
+        stop: 0 #DC2626,
+        stop: 1 #F87171
+    );
+}
+
+QProgressBar#hudBar[hudLevel="offline"]::chunk {
+    background: rgba(100, 116, 139, 0.35);
+}
+
+/* =========================================================
+ * INPUTS, COMBOBOXES, EVENT LOG (ZERO OS WHITE)
+ * ========================================================= */
+
+QComboBox {
+    background-color: rgba(6, 9, 17, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    border-radius: 9px;
+    padding: 7px 11px;
+    color: #F8FAFC;
+    font-size: 12px;
+    font-weight: 500;
+    min-width: 75px;
+}
+
+QComboBox:hover,
+QComboBox:focus {
+    border: 1px solid rgba(56, 189, 248, 0.55);
+}
+
+QComboBox:disabled {
+    background-color: rgba(15, 23, 42, 0.45);
+    border-color: rgba(255, 255, 255, 0.05);
+    color: #64748B;
+}
+
+QComboBox::drop-down {
+    subcontrol-origin: padding;
+    subcontrol-position: top right;
+    width: 28px;
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+    background-color: rgba(255, 255, 255, 0.03);
+    border-top-right-radius: 9px;
+    border-bottom-right-radius: 9px;
+}
+
+QComboBox::down-arrow {
+    image: url({{ASSET_DIR}}/chevron_down.svg);
+    width: 12px;
+    height: 12px;
+}
+
+QComboBox QAbstractItemView {
+    background-color: #0B111E;
+    color: #F8FAFC;
+    border: 1px solid rgba(56, 189, 248, 0.32);
+    border-radius: 8px;
+    padding: 4px;
+    outline: 0px;
+    selection-background-color: rgba(56, 189, 248, 0.22);
+    selection-color: #FFFFFF;
+}
+
+QDoubleSpinBox,
+QSpinBox,
+QLineEdit,
+QTextEdit,
+QPlainTextEdit {
+    background-color: rgba(6, 9, 17, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.09);
+    border-radius: 9px;
+    padding: 6px 9px;
+    color: #E2E8F0;
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 11px;
+    selection-background-color: rgba(56, 189, 248, 0.28);
+    selection-color: #FFFFFF;
+}
+
+QDoubleSpinBox:hover,
+QDoubleSpinBox:focus,
+QSpinBox:hover,
+QSpinBox:focus,
+QLineEdit:hover,
+QLineEdit:focus {
+    border: 1px solid rgba(56, 189, 248, 0.55);
+}
+
+QDoubleSpinBox:disabled,
+QSpinBox:disabled {
+    background-color: rgba(15, 23, 42, 0.45);
+    border-color: rgba(255, 255, 255, 0.05);
+    color: #64748B;
+}
+
+QDoubleSpinBox::up-button,
+QDoubleSpinBox::down-button,
+QSpinBox::up-button,
+QSpinBox::down-button {
+    background-color: rgba(255, 255, 255, 0.04);
+    border-left: 1px solid rgba(255, 255, 255, 0.07);
+    width: 18px;
+}
+
+QDoubleSpinBox::up-button:hover,
+QDoubleSpinBox::down-button:hover {
+    background-color: rgba(56, 189, 248, 0.18);
+}
+
+QDoubleSpinBox::up-arrow,
+QSpinBox::up-arrow {
+    image: url({{ASSET_DIR}}/chevron_up.svg);
+    width: 10px;
+    height: 10px;
+}
+
+QDoubleSpinBox::down-arrow,
+QSpinBox::down-arrow {
+    image: url({{ASSET_DIR}}/chevron_down.svg);
+    width: 10px;
+    height: 10px;
+}
+
+QTextEdit#eventLog {
+    background-color: rgba(5, 8, 15, 0.78);
+    border: 1px solid rgba(255, 255, 255, 0.075);
+    border-radius: 9px;
+    padding: 6px 8px;
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    font-size: 10.5px;
+}
+
+/* =========================================================
+ * SCROLLBARS & FOOTER
+ * ========================================================= */
+
+QScrollArea,
+QScrollArea > QWidget > QWidget {
+    background: transparent;
+    border: none;
+}
+
+QScrollBar:vertical {
+    background: transparent;
+    width: 6px;
+    margin: 4px 0 4px 0;
+}
+
+QScrollBar::handle:vertical {
+    background: rgba(148, 163, 184, 0.25);
+    min-height: 24px;
+    border-radius: 3px;
+}
+
+QScrollBar::handle:vertical:hover {
+    background: rgba(56, 189, 248, 0.50);
+}
+
+QScrollBar:horizontal {
+    background: transparent;
+    height: 6px;
+    margin: 0 4px 0 4px;
+}
+
+QScrollBar::handle:horizontal {
+    background: rgba(148, 163, 184, 0.25);
+    min-width: 24px;
+    border-radius: 3px;
+}
+
+QScrollBar::handle:horizontal:hover {
+    background: rgba(56, 189, 248, 0.50);
+}
+
+QScrollBar::add-line:vertical,
+QScrollBar::sub-line:vertical,
+QScrollBar::add-line:horizontal,
+QScrollBar::sub-line:horizontal {
+    height: 0px;
+    width: 0px;
+    border: none;
+}
+
+QScrollBar::add-page:vertical,
+QScrollBar::sub-page:vertical,
+QScrollBar::add-page:horizontal,
+QScrollBar::sub-page:horizontal {
+    background: transparent;
+}
+
+QLabel#footer {
+    font-family: "JetBrains Mono", "CaskaydiaCove Nerd Font Mono", "Noto Sans Mono", "Consolas", "Liberation Mono", monospace;
+    color: #94A3B8;
+    font-size: 10.5px;
+    font-weight: 600;
+}
+
+QLabel#footer[hudState="connected"] {
+    color: #34D399;
+}
+
+QLabel#footer[hudState="disconnected"] {
+    color: #F87171;
+}
+
+QToolTip {
+    background-color: #0B111E;
+    color: #F8FAFC;
+    border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-size: 11px;
+}

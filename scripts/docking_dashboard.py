@@ -3,6 +3,7 @@
 import sys
 import time
 import math
+from datetime import datetime
 from pathlib import Path
 
 import cv2
@@ -41,11 +42,26 @@ from PyQt5.QtWidgets import (
     QSlider,
     QComboBox,
     QDoubleSpinBox,
-    QScrollArea
+    QScrollArea,
+    QProgressBar,
+    QTextEdit,
+    QGraphicsDropShadowEffect
 )
 
-from PyQt5.QtCore import Qt, QTimer, QPointF, QRectF, pyqtSignal
+from PyQt5.QtCore import Qt, QTimer, QPointF, QRectF, QSize, pyqtSignal
 from PyQt5.QtGui import QColor, QImage, QPainter, QPen, QPixmap, QPolygonF
+
+_SCRIPT_DIR = str(Path(__file__).resolve().parent)
+if _SCRIPT_DIR not in sys.path:
+    sys.path.insert(0, _SCRIPT_DIR)
+
+from hud_widgets import (
+    AmbientCanvas,
+    HeadingGauge,
+    LiquidGlassPanel,
+    make_svg_icon,
+    make_svg_pixmap,
+)
 
 
 # =========================================================
@@ -621,148 +637,11 @@ class DockingDashboard(QMainWindow):
         self.angular_speed = 0.60
 
         self.pressed_keys = set()
+        self._last_log_state = {}
 
         self.setFocusPolicy(Qt.StrongFocus)
 
-        self.setStyleSheet("""
-            QMainWindow {
-                background-color: #101520;
-            }
-
-            QWidget {
-                color: #E5E7EB;
-                font-family: Arial;
-            }
-
-            QFrame#panel {
-                background-color: #1a2332;
-                border: 1px solid #364258;
-                border-radius: 10px;
-            }
-
-            QLabel#title {
-                font-size: 25px;
-                font-weight: bold;
-                color: #F9FAFB;
-            }
-
-            QLabel#subtitle {
-                font-size: 12px;
-                color: #9CA3AF;
-            }
-
-            QLabel#section {
-                font-size: 14px;
-                font-weight: bold;
-                color: #9CA3AF;
-            }
-
-            QLabel#state {
-                font-size: 23px;
-                font-weight: bold;
-                color: #FBBF24;
-            }
-
-            QLabel#metric {
-                font-size: 21px;
-                font-weight: bold;
-                color: #F9FAFB;
-            }
-
-            QLabel#metric_unit {
-                font-size: 11px;
-                color: #9CA3AF;
-            }
-
-            QLabel#camera {
-                background-color: #030712;
-                border: 1px solid #364258;
-                border-radius: 8px;
-                color: #6B7280;
-                font-size: 16px;
-            }
-
-            QPushButton {
-                border: none;
-                border-radius: 7px;
-                padding: 10px;
-                font-size: 13px;
-                font-weight: bold;
-            }
-
-            QPushButton#start {
-                background-color: #16A34A;
-                color: white;
-            }
-
-            QPushButton#manual {
-                background-color: #2563EB;
-                color: white;
-            }
-
-            QPushButton#dock {
-                background-color: #0D9488;
-                color: white;
-            }
-
-            QPushButton#stop {
-                background-color: #DC2626;
-                color: white;
-            }
-
-            QPushButton#direction {
-                background-color: #364258;
-                color: white;
-                font-size: 20px;
-                padding: 8px;
-            }
-
-            QPushButton#direction:pressed {
-                background-color: #2563EB;
-            }
-
-            QPushButton#navigate {
-                background-color: #7C3AED;
-                color: white;
-            }
-
-            QPushButton#cancel {
-                background-color: #B45309;
-                color: white;
-            }
-
-            QPushButton:disabled {
-                background-color: #364258;
-                color: #6B7280;
-            }
-
-            QSlider::groove:horizontal {
-                background: #364258;
-                height: 6px;
-                border-radius: 3px;
-            }
-
-            QSlider::handle:horizontal {
-                background: #60A5FA;
-                width: 16px;
-                margin: -6px 0;
-                border-radius: 8px;
-            }
-
-            QComboBox {
-                background-color: #101520;
-                border: 1px solid #4B5563;
-                border-radius: 5px;
-                padding: 6px;
-                color: white;
-                min-width: 75px;
-            }
-
-            QLabel#footer {
-                color: #9CA3AF;
-                font-size: 12px;
-            }
-        """)
+        self.load_stylesheet()
 
         self.build_ui()
 
@@ -789,30 +668,134 @@ class DockingDashboard(QMainWindow):
     # UI HELPERS
     # -----------------------------------------------------
 
-    def create_metric(self, title, value='--'):
+    def load_stylesheet(self):
+        """Carrega o arquivo QSS externo do tema Liquid Crystal HUD."""
+        candidates = [
+            Path(__file__).resolve().parent / 'liquid_hud.qss',
+            Path(__file__).parent / 'liquid_hud.qss',
+        ]
+        try:
+            share_dir = Path(get_package_share_directory('atlas-zero'))
+            candidates.extend([
+                share_dir / 'config' / 'liquid_hud.qss',
+                share_dir / 'liquid_hud.qss',
+            ])
+        except Exception:
+            pass
 
+        for qss_path in candidates:
+            if qss_path.is_file():
+                qss_text = qss_path.read_text(encoding='utf-8').replace(
+                    '{{ASSET_DIR}}', qss_path.parent.as_posix()
+                )
+                self.setStyleSheet(qss_text)
+                return
+
+    def apply_glass_shadow(self, widget, blur=28, y_offset=6, alpha=125):
+        """Aplica sombra suave para profundidade entre camadas."""
+        shadow = QGraphicsDropShadowEffect(widget)
+        shadow.setBlurRadius(blur)
+        shadow.setOffset(0, y_offset)
+        shadow.setColor(QColor(0, 0, 0, alpha))
+        widget.setGraphicsEffect(shadow)
+
+    def set_hud_state(self, widget, state, prop='hudState'):
+        """Atualiza propriedade dinâmica de estilo apenas quando houver mudança."""
+        if widget.property(prop) == state:
+            return
+        widget.setProperty(prop, state)
+        widget.style().unpolish(widget)
+        widget.style().polish(widget)
+
+    def create_panel_header(self, icon_name, title_text, icon_color='#7DD3FC', trailing=None):
+        """Cria cabeçalho padronizado de painel com ícone vetorial e título."""
+        row = QHBoxLayout()
+        row.setContentsMargins(0, 0, 0, 0)
+        row.setSpacing(8)
+
+        icon_label = QLabel()
+        icon_label.setPixmap(make_svg_pixmap(icon_name, color=icon_color, size=15))
+        icon_label.setFixedSize(16, 16)
+
+        title_label = QLabel(title_text)
+        title_label.setObjectName('panelTitle')
+
+        row.addWidget(icon_label)
+        row.addWidget(title_label)
+        row.addStretch()
+
+        if trailing is not None:
+            row.addWidget(trailing)
+
+        return row
+
+    def create_metric(self, title, value='--', compact=False):
+        """Cria card individual de telemetria com hierarquia tipográfica."""
         panel = QFrame()
-        panel.setObjectName('panel')
+        panel.setObjectName('metricCard')
 
         layout = QVBoxLayout(panel)
-        layout.setContentsMargins(12, 9, 12, 9)
-        layout.setSpacing(3)
+        layout.setContentsMargins(12, 10, 12, 10)
+        layout.setSpacing(4)
 
         title_label = QLabel(title)
-        title_label.setObjectName('section')
+        title_label.setObjectName('metricLabel')
 
         value_label = QLabel(value)
-        value_label.setObjectName('metric')
+        value_label.setObjectName('metricCompact' if compact else 'metric')
 
         layout.addWidget(title_label)
         layout.addWidget(value_label)
 
         return panel, value_label
 
+    def create_hud_bar(self, maximum=100):
+        """Cria barra de progresso minimalista para indicadores de telemetria."""
+        bar = QProgressBar()
+        bar.setObjectName('hudBar')
+        bar.setRange(0, maximum)
+        bar.setValue(0)
+        bar.setTextVisible(False)
+        return bar
+
+    def append_event_log(self, level, message):
+        """Registra eventos operacionais reais com diferenciação visual por nível."""
+        if not hasattr(self, 'event_log'):
+            return
+        palette = {
+            'INFO': ('#38BDF8', '#CBD5E1'),
+            'WARN': ('#FBBF24', '#FDE68A'),
+            'ERR': ('#F87171', '#FECACA'),
+        }
+        tag_color, msg_color = palette.get(level, ('#94A3B8', '#CBD5E1'))
+        ts = datetime.now().strftime('%H:%M:%S')
+        html = (
+            f'<span style="color:#64748B;">{ts}</span> '
+            f'<span style="color:{tag_color}; font-weight:700;">[{level}]</span> '
+            f'<span style="color:{msg_color};">{message}</span>'
+        )
+        self.event_log.append(html)
+        doc = self.event_log.document()
+        if doc.blockCount() > 120:
+            cursor = self.event_log.textCursor()
+            cursor.movePosition(cursor.Start)
+            cursor.select(cursor.BlockUnderCursor)
+            cursor.removeSelectedText()
+            cursor.deleteChar()
+
+    def _record_transition(self, key, value, level, message):
+        """Registra no log apenas quando um estado monitorado muda."""
+        if key not in self._last_log_state:
+            self._last_log_state[key] = value
+            return
+        if self._last_log_state[key] != value:
+            self._last_log_state[key] = value
+            self.append_event_log(level, message)
+
     def create_section_title(self, text):
 
         label = QLabel(text)
-        label.setObjectName('section')
+        label.setObjectName('metricLabel')
 
         return label
 
@@ -822,313 +805,370 @@ class DockingDashboard(QMainWindow):
 
     def build_ui(self):
 
-        central = QWidget()
+        central = AmbientCanvas()
         self.setCentralWidget(central)
 
         main_layout = QVBoxLayout(central)
-        main_layout.setContentsMargins(18, 14, 18, 14)
+        main_layout.setContentsMargins(16, 14, 16, 12)
         main_layout.setSpacing(12)
 
-        # HEADER
-        header = QHBoxLayout()
+        # =================================================
+        # HEADER / TOP COMMAND BAR
+        # =================================================
+        header_panel = LiquidGlassPanel(variant='header', radius=13)
+        self.apply_glass_shadow(header_panel, blur=24, y_offset=4, alpha=110)
+
+        header = QHBoxLayout(header_panel)
+        header.setContentsMargins(16, 10, 16, 10)
+        header.setSpacing(12)
+
+        brand_icon = QLabel()
+        brand_icon.setPixmap(make_svg_pixmap('brand', color='#38BDF8', size=28))
+        brand_icon.setFixedSize(30, 30)
+        header.addWidget(brand_icon)
 
         title_layout = QVBoxLayout()
+        title_layout.setSpacing(1)
 
         title = QLabel('ATLAS ZERO')
-        title.setObjectName('title')
+        title.setObjectName('brandTitle')
 
-        subtitle = QLabel(
-            'Centro de operações  /  Inspeção solar'
-        )
-        subtitle.setObjectName('subtitle')
+        subtitle = QLabel('INSPEÇÃO SOLAR AUTÔNOMA  ·  CONSOLE DE OPERAÇÃO')
+        subtitle.setObjectName('brandSubtitle')
 
         title_layout.addWidget(title)
         title_layout.addWidget(subtitle)
-
         header.addLayout(title_layout)
+
+        header.addSpacing(14)
+
+        # Indicadores compactos de saúde dos subsistemas
+        self.header_ros_chip = QLabel('● ROS 2')
+        self.header_ros_chip.setObjectName('healthChip')
+        self.set_hud_state(self.header_ros_chip, 'ok')
+
+        self.header_cam_chip = QLabel('● CAM')
+        self.header_cam_chip.setObjectName('healthChip')
+        self.set_hud_state(self.header_cam_chip, 'danger')
+
+        self.header_nav_chip = QLabel('● NAV2')
+        self.header_nav_chip.setObjectName('healthChip')
+        self.set_hud_state(self.header_nav_chip, 'warn')
+
+        self.header_gnss_chip = QLabel('● GNSS')
+        self.header_gnss_chip.setObjectName('healthChip')
+        self.set_hud_state(self.header_gnss_chip, 'offline')
+
+        for chip in (
+            self.header_ros_chip,
+            self.header_cam_chip,
+            self.header_nav_chip,
+            self.header_gnss_chip,
+        ):
+            header.addWidget(chip)
+
         header.addStretch()
 
         self.mode_label = QLabel('MANUAL')
-        self.mode_label.setStyleSheet(
-            'font-size: 14px; font-weight: bold; color: #60A5FA;'
-        )
+        self.mode_label.setObjectName('modeBadge')
+        self.set_hud_state(self.mode_label, 'manual')
 
         self.state_label = QLabel('IDLE')
-        self.state_label.setObjectName('state')
+        self.state_label.setObjectName('stateBadge')
+        self.set_hud_state(self.state_label, 'IDLE')
 
         header.addWidget(self.mode_label)
-        header.addSpacing(20)
         header.addWidget(self.state_label)
 
-        main_layout.addLayout(header)
+        divider = QFrame()
+        divider.setObjectName('headerDivider')
+        divider.setFixedHeight(26)
+        header.addWidget(divider)
 
+        # Controle segmentado estilo macOS (MANUAL | AUTO)
+        mode_switch = QFrame()
+        mode_switch.setObjectName('modeSwitchFrame')
+        switch_layout = QHBoxLayout(mode_switch)
+        switch_layout.setContentsMargins(3, 3, 3, 3)
+        switch_layout.setSpacing(3)
+
+        self.manual_button = QPushButton('MANUAL')
+        self.manual_button.setObjectName('segManual')
+        self.manual_button.setIcon(make_svg_icon('manual', color='#7DD3FC', size=14))
+        self.manual_button.setIconSize(QSize(14, 14))
+        self.manual_button.clicked.connect(self.manual_mode)
+        self.set_hud_state(self.manual_button, 'true', prop='hudActive')
+
+        self.auto_button = QPushButton('AUTO')
+        self.auto_button.setObjectName('segAuto')
+        self.auto_button.setIcon(make_svg_icon('auto', color='#34D399', size=14))
+        self.auto_button.setIconSize(QSize(14, 14))
+        self.auto_button.clicked.connect(self.arm_auto_mode)
+        self.set_hud_state(self.auto_button, 'false', prop='hudActive')
+
+        switch_layout.addWidget(self.manual_button)
+        switch_layout.addWidget(self.auto_button)
+        header.addWidget(mode_switch)
+
+        self.stop_button = QPushButton('PARAR')
+        self.stop_button.setObjectName('stop')
+        self.stop_button.setIcon(make_svg_icon('estop', color='#FECACA', size=15))
+        self.stop_button.setIconSize(QSize(15, 15))
+        self.stop_button.clicked.connect(self.stop_robot)
+        header.addWidget(self.stop_button)
+
+        main_layout.addWidget(header_panel)
+
+        # =================================================
         # MAIN CONTENT
+        # =================================================
         content = QHBoxLayout()
         content.setSpacing(12)
 
-        # LEFT COLUMN
+        # LEFT / CENTER STAGE (MAPA DOMINANTE + CÂMERA & TELEMETRIA)
         left_column = QVBoxLayout()
         left_column.setSpacing(12)
 
-        map_panel = QFrame()
-        map_panel.setObjectName('panel')
-        map_layout = QVBoxLayout(map_panel)
-        map_layout.addWidget(self.create_section_title('MAPA DO CAMPO  /  NAVEGAÇÃO'))
-        self.field_map = FieldMap(Path(get_package_share_directory('atlas-zero')) / 'maps')
-        map_layout.addWidget(self.field_map, 1)
-        map_layout.addWidget(QLabel(
-            '<span style="color:#58d9bf">▲ Robô (GNSS)</span> &nbsp;&nbsp; '
-            '<span style="color:#ffcf70">⊕ Destino</span> &nbsp;&nbsp; '
-            '<span style="color:#b1c8db">○ Entradas</span> &nbsp;&nbsp; '
-            '<span style="color:#ca99b0">■ Faixa restrita</span>'
-        ))
-        self.map_hint = QLabel('Clique em uma área livre para marcar o destino.')
-        map_layout.addWidget(self.map_hint)
-        left_column.addWidget(map_panel, 4)
+        # 1) MAPA DE CAMPO
+        map_panel = LiquidGlassPanel(variant='hero', radius=14)
+        self.apply_glass_shadow(map_panel, blur=28, y_offset=6, alpha=120)
 
-        # CAMERA
-        camera_panel = QFrame()
-        camera_panel.setObjectName('panel')
+        map_layout = QVBoxLayout(map_panel)
+        map_layout.setContentsMargins(14, 12, 14, 12)
+        map_layout.setSpacing(8)
+
+        self.map_hint = QLabel('Clique em uma área livre para marcar o destino.')
+        self.map_hint.setObjectName('hint')
+
+        map_header = self.create_panel_header(
+            'map',
+            'MAPA DO CAMPO  ·  NAVEGAÇÃO GNSS',
+            icon_color='#38BDF8',
+            trailing=self.map_hint,
+        )
+        map_layout.addLayout(map_header)
+
+        map_viewport = QFrame()
+        map_viewport.setObjectName('mapViewportFrame')
+        map_vp_layout = QVBoxLayout(map_viewport)
+        map_vp_layout.setContentsMargins(2, 2, 2, 2)
+        self.field_map = FieldMap(Path(get_package_share_directory('atlas-zero')) / 'maps')
+        map_vp_layout.addWidget(self.field_map)
+        map_layout.addWidget(map_viewport, 1)
+
+        legend_row = QHBoxLayout()
+        legend_row.setSpacing(6)
+        for chip_html in (
+            '<span style="color:#58d9bf">▲</span> Robô (GNSS)',
+            '<span style="color:#ffcf70">⊕</span> Destino',
+            '<span style="color:#b1c8db">○</span> Entradas',
+            '<span style="color:#ca99b0">■</span> Área restrita',
+        ):
+            chip = QLabel(chip_html)
+            chip.setObjectName('legendChip')
+            legend_row.addWidget(chip)
+        legend_row.addStretch()
+        map_layout.addLayout(legend_row)
+
+        left_column.addWidget(map_panel, 5)
+
+        # 2) BOTTOM STAGE: CÂMERA + TELEMETRIA LADO A LADO
+        bottom_stage = QHBoxLayout()
+        bottom_stage.setSpacing(12)
+
+        # CÂMERA FRONTAL
+        camera_panel = LiquidGlassPanel(variant='hero', radius=14)
+        self.apply_glass_shadow(camera_panel, blur=28, y_offset=6, alpha=120)
 
         camera_layout = QVBoxLayout(camera_panel)
-        camera_layout.setContentsMargins(12, 12, 12, 12)
+        camera_layout.setContentsMargins(14, 12, 14, 12)
+        camera_layout.setSpacing(8)
 
-        camera_title = QLabel('CÂMERA FRONTAL  /  ARUCO')
-        camera_title.setObjectName('section')
+        self.marker_label = QLabel('ARUCO MARKER: ID 42')
+        self.marker_label.setObjectName('panelMeta')
 
-        camera_layout.addWidget(camera_title)
-
-        self.camera_label = QLabel(
-            'Aguardando imagem da câmera'
+        camera_layout.addLayout(
+            self.create_panel_header(
+                'camera',
+                'CÂMERA FRONTAL  ·  ARUCO',
+                icon_color='#38BDF8',
+                trailing=self.marker_label,
+            )
         )
 
+        self.camera_label = QLabel('Aguardando imagem da câmera')
         self.camera_label.setObjectName('camera')
         self.camera_label.setAlignment(Qt.AlignCenter)
-        self.camera_label.setMinimumSize(250, 130)
-
+        self.camera_label.setMinimumSize(250, 160)
         self.camera_label.setSizePolicy(
             QSizePolicy.Expanding,
             QSizePolicy.Expanding
         )
 
         camera_layout.addWidget(self.camera_label, 1)
+        bottom_stage.addWidget(camera_panel, 11)
 
-        left_column.addWidget(camera_panel, 3)
-
-        # TELEMETRY
-        telemetry_panel = QFrame()
-        telemetry_panel.setObjectName('panel')
+        # TELEMETRIA ESTRUTURADA
+        telemetry_panel = LiquidGlassPanel(variant='surface', radius=14)
+        self.apply_glass_shadow(telemetry_panel, blur=26, y_offset=6, alpha=115)
 
         telemetry_layout = QVBoxLayout(telemetry_panel)
-        telemetry_layout.setContentsMargins(12, 12, 12, 12)
+        telemetry_layout.setContentsMargins(14, 12, 14, 12)
+        telemetry_layout.setSpacing(8)
 
-        telemetry_layout.addWidget(
-            self.create_section_title('TELEMETRIA')
+        telemetry_layout.addLayout(
+            self.create_panel_header(
+                'telemetry',
+                'TELEMETRIA  ·  SENSORES',
+                icon_color='#7DD3FC',
+            )
         )
 
         telemetry_grid = QGridLayout()
         telemetry_grid.setSpacing(8)
 
-        panel, self.position_label = self.create_metric(
-            'POSIÇÃO NO MAPA', '-- / --'
-        )
-        telemetry_grid.addWidget(panel, 0, 0)
+        # Card (0, 0): Posição + Bússola vetorial de Orientação
+        pose_card = QFrame()
+        pose_card.setObjectName('metricCard')
+        pose_row = QHBoxLayout(pose_card)
+        pose_row.setContentsMargins(12, 9, 10, 9)
+        pose_row.setSpacing(8)
 
-        panel, self.orientation_label = self.create_metric(
-            'ORIENTAÇÃO', '--'
-        )
-        telemetry_grid.addWidget(panel, 0, 1)
+        pose_text_col = QVBoxLayout()
+        pose_text_col.setSpacing(2)
+        pos_title = QLabel('POSIÇÃO NO MAPA')
+        pos_title.setObjectName('metricLabel')
+        self.position_label = QLabel('-- / --')
+        self.position_label.setObjectName('metricCompact')
+        ori_title = QLabel('ORIENTAÇÃO')
+        ori_title.setObjectName('metricLabel')
+        self.orientation_label = QLabel('--')
+        self.orientation_label.setObjectName('metric')
 
-        panel, self.gps_label = self.create_metric(
-            'SINAL GPS', 'WAITING'
-        )
-        telemetry_grid.addWidget(panel, 0, 2)
+        pose_text_col.addWidget(pos_title)
+        pose_text_col.addWidget(self.position_label)
+        pose_text_col.addSpacing(2)
+        pose_text_col.addWidget(ori_title)
+        pose_text_col.addWidget(self.orientation_label)
 
-        panel, self.lidar_label = self.create_metric(
+        self.heading_gauge = HeadingGauge()
+        pose_row.addLayout(pose_text_col, 1)
+        pose_row.addWidget(self.heading_gauge, 0, Qt.AlignVCenter)
+        telemetry_grid.addWidget(pose_card, 0, 0)
+
+        # Card (0, 1): GNSS / Coordenadas
+        gnss_card = QFrame()
+        gnss_card.setObjectName('metricCard')
+        gnss_col = QVBoxLayout(gnss_card)
+        gnss_col.setContentsMargins(12, 9, 12, 9)
+        gnss_col.setSpacing(3)
+        gps_title = QLabel('SINAL GPS')
+        gps_title.setObjectName('metricLabel')
+        self.gps_label = QLabel('WAITING')
+        self.gps_label.setObjectName('metric')
+        coord_title = QLabel('LATITUDE / LONGITUDE')
+        coord_title.setObjectName('metricLabel')
+        self.gps_coordinates_label = QLabel('--')
+        self.gps_coordinates_label.setObjectName('metricCompact')
+
+        gnss_col.addWidget(gps_title)
+        gnss_col.addWidget(self.gps_label)
+        gnss_col.addSpacing(2)
+        gnss_col.addWidget(coord_title)
+        gnss_col.addWidget(self.gps_coordinates_label)
+        telemetry_grid.addWidget(gnss_card, 0, 1)
+
+        # Card (1, 0): Velocidade + barra visual
+        vel_card, self.velocity_label = self.create_metric(
+            'VELOCIDADE', '--', compact=True
+        )
+        vel_sub = QLabel('ESCALA 0.00 – 0.80 m/s')
+        vel_sub.setObjectName('hint')
+        self.linear_bar = self.create_hud_bar(maximum=80)
+        vel_card.layout().addStretch(1)
+        vel_card.layout().addWidget(vel_sub)
+        vel_card.layout().addWidget(self.linear_bar)
+        telemetry_grid.addWidget(vel_card, 1, 0)
+
+        # Card (1, 1): LiDAR + barra de proximidade de segurança
+        lidar_card, self.lidar_label = self.create_metric(
             'OBSTÁCULO MAIS PRÓXIMO', '--'
         )
-        telemetry_grid.addWidget(panel, 1, 0)
+        lidar_sub = QLabel('CLEARANCE 0.0 – 5.0 m')
+        lidar_sub.setObjectName('hint')
+        self.lidar_bar = self.create_hud_bar(maximum=500)
+        self.set_hud_state(self.lidar_bar, 'offline', prop='hudLevel')
+        lidar_card.layout().addStretch(1)
+        lidar_card.layout().addWidget(lidar_sub)
+        lidar_card.layout().addWidget(self.lidar_bar)
+        telemetry_grid.addWidget(lidar_card, 1, 1)
 
-        panel, self.velocity_label = self.create_metric(
-            'VELOCIDADE', '--'
-        )
-        telemetry_grid.addWidget(panel, 1, 1)
+        # Card (2, 0..1): Distância à Dock + barra de aproximação
+        dock_card = QFrame()
+        dock_card.setObjectName('metricCard')
+        dock_col = QVBoxLayout(dock_card)
+        dock_col.setContentsMargins(12, 9, 12, 9)
+        dock_col.setSpacing(5)
+        dock_top = QHBoxLayout()
+        dock_title = QLabel('DISTÂNCIA À DOCK')
+        dock_title.setObjectName('metricLabel')
+        self.distance_label = QLabel('--.-- m')
+        self.distance_label.setObjectName('metric')
+        dock_top.addWidget(dock_title)
+        dock_top.addStretch()
+        dock_top.addWidget(self.distance_label)
+        self.dock_bar = self.create_hud_bar(maximum=500)
+        self.set_hud_state(self.dock_bar, 'ok', prop='hudLevel')
+        dock_col.addLayout(dock_top)
+        dock_col.addWidget(self.dock_bar)
+        telemetry_grid.addWidget(dock_card, 2, 0, 1, 2)
 
-        panel, self.gps_coordinates_label = self.create_metric(
-            'LATITUDE / LONGITUDE', '--'
-        )
-        telemetry_grid.addWidget(panel, 1, 2)
+        telemetry_grid.setRowStretch(0, 1)
+        telemetry_grid.setRowStretch(1, 1)
+        telemetry_grid.setRowStretch(2, 0)
+        telemetry_layout.addLayout(telemetry_grid, 1)
 
-        telemetry_layout.addLayout(telemetry_grid)
+        bottom_stage.addWidget(telemetry_panel, 9)
+        left_column.addLayout(bottom_stage, 5)
 
-        left_column.addWidget(telemetry_panel, 1)
+        content.addLayout(left_column, 13)
 
-        content.addLayout(left_column, 3)
-
-        # RIGHT COLUMN SCROLL AREA
+        # =================================================
+        # RIGHT RAIL: MISSÃO, CONTROLE E EVENTOS
+        # =================================================
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.NoFrame)
 
         right_widget = QWidget()
         right_layout = QVBoxLayout(right_widget)
-        right_layout.setContentsMargins(0, 0, 4, 0)
-        right_layout.setSpacing(12)
+        right_layout.setContentsMargins(4, 0, 6, 0)
+        right_layout.setSpacing(10)
 
-        # CONTROL PANEL
-        control_panel = QFrame()
-        control_panel.setObjectName('panel')
-
-        control_layout = QVBoxLayout(control_panel)
-        control_layout.setContentsMargins(15, 15, 15, 15)
-        control_layout.setSpacing(8)
-
-        control_layout.addWidget(
-            self.create_section_title('CONTROLE DO ROBÔ')
-        )
-
-        self.auto_button = QPushButton('MODO AUTO')
-        self.auto_button.setObjectName('start')
-        self.auto_button.clicked.connect(
-            self.arm_auto_mode
-        )
-
-        self.manual_button = QPushButton('MODO MANUAL')
-        self.manual_button.setObjectName('manual')
-        self.manual_button.clicked.connect(
-            self.manual_mode
-        )
-
-        self.dock_button = QPushButton('DOCK')
-        self.dock_button.setObjectName('dock')
-        self.dock_button.clicked.connect(
-            self.start_docking
-        )
-
-        header.addWidget(self.auto_button)
-        header.addWidget(self.manual_button)
-        control_layout.addWidget(self.dock_button)
-
-        self.marker_label = QLabel('ARUCO MARKER: ID 42')
-        self.marker_label.setStyleSheet(
-            'font-size: 13px; font-weight: bold;'
-        )
-
-        control_layout.addWidget(self.marker_label)
-
-        control_layout.addWidget(
-            self.create_section_title('DISTÂNCIA À DOCK')
-        )
-
-        self.distance_label = QLabel('--.-- m')
-        self.distance_label.setObjectName('metric')
-
-        control_layout.addWidget(self.distance_label)
-
-        # SPEED
-        control_layout.addWidget(
-            self.create_section_title('VELOCIDADE MANUAL')
-        )
-
-        linear_header = QHBoxLayout()
-
-        linear_header.addWidget(QLabel('Velocidade linear'))
-
-        self.linear_value_label = QLabel('0.20 m/s')
-
-        linear_header.addStretch()
-        linear_header.addWidget(self.linear_value_label)
-
-        control_layout.addLayout(linear_header)
-
-        self.linear_slider = QSlider(Qt.Horizontal)
-        self.linear_slider.setRange(5, 50)
-        self.linear_slider.setValue(20)
-        self.linear_slider.valueChanged.connect(
-            self.update_linear_speed
-        )
-
-        control_layout.addWidget(self.linear_slider)
-
-        angular_header = QHBoxLayout()
-
-        angular_header.addWidget(QLabel('Velocidade angular'))
-
-        self.angular_value_label = QLabel('0.60 rad/s')
-
-        angular_header.addStretch()
-        angular_header.addWidget(self.angular_value_label)
-
-        control_layout.addLayout(angular_header)
-
-        self.angular_slider = QSlider(Qt.Horizontal)
-        self.angular_slider.setRange(10, 120)
-        self.angular_slider.setValue(60)
-        self.angular_slider.valueChanged.connect(
-            self.update_angular_speed
-        )
-
-        control_layout.addWidget(self.angular_slider)
-
-        # CONDUÇÃO MANUAL
-        control_layout.addWidget(
-            self.create_section_title('CONDUÇÃO MANUAL')
-        )
-
-        control_layout.addWidget(
-            QLabel('WASD / ARROWS')
-        )
-
-        direction_grid = QGridLayout()
-        direction_grid.setSpacing(5)
-
-        self.direction_buttons = {}
-
-        self.create_direction_button(
-            '▲', 'forward', direction_grid, 0, 1
-        )
-
-        self.create_direction_button(
-            '◀', 'left', direction_grid, 1, 0
-        )
-
-        self.create_direction_button(
-            '■', 'stop', direction_grid, 1, 1
-        )
-
-        self.create_direction_button(
-            '▶', 'right', direction_grid, 1, 2
-        )
-
-        self.create_direction_button(
-            '▼', 'backward', direction_grid, 2, 1
-        )
-
-        control_layout.addLayout(direction_grid)
-
-        self.stop_button = QPushButton('PARAR')
-        self.stop_button.setObjectName('stop')
-        self.stop_button.clicked.connect(
-            self.stop_robot
-        )
-
-        header.addWidget(self.stop_button)
-
-        right_layout.addWidget(control_panel)
-
-        # NAVIGATION PANEL
-        navigation_panel = QFrame()
-        navigation_panel.setObjectName('panel')
+        # 1) NAVEGAÇÃO AUTÔNOMA
+        navigation_panel = LiquidGlassPanel(variant='surface', radius=14)
+        self.apply_glass_shadow(navigation_panel, blur=24, y_offset=5, alpha=110)
 
         navigation_layout = QVBoxLayout(navigation_panel)
-        navigation_layout.setContentsMargins(15, 15, 15, 15)
-        navigation_layout.setSpacing(9)
+        navigation_layout.setContentsMargins(14, 11, 14, 11)
+        navigation_layout.setSpacing(7)
 
-        navigation_layout.addWidget(
-            self.create_section_title('NAVEGAÇÃO')
+        self.nav_server_label = QLabel('NAV2: VERIFICANDO')
+        self.nav_server_label.setObjectName('navServer')
+
+        navigation_layout.addLayout(
+            self.create_panel_header(
+                'navigate',
+                'NAVEGAÇÃO AUTÔNOMA',
+                icon_color='#38BDF8',
+                trailing=self.nav_server_label,
+            )
         )
 
-        navigation_layout.addWidget(QLabel('Destino da navegação'))
+        dest_label = QLabel('Destino da navegação')
+        dest_label.setObjectName('fieldLabel')
+        navigation_layout.addWidget(dest_label)
+
         self.row_entry = QComboBox()
         config = Path(get_package_share_directory('atlas-zero')) / 'config' / 'entradas_fileiras.yaml'
         for entry in yaml.safe_load(config.read_text())['entradas']:
@@ -1140,6 +1180,7 @@ class DockingDashboard(QMainWindow):
         self.xy_panel = QWidget()
         xy_layout = QHBoxLayout(self.xy_panel)
         xy_layout.setContentsMargins(0, 0, 0, 0)
+        xy_layout.setSpacing(8)
         self.goal_x, self.goal_y = QDoubleSpinBox(), QDoubleSpinBox()
         for axis, field, initial in [('X', self.goal_x, 15.0), ('Y', self.goal_y, 3.0)]:
             field.setPrefix(f'{axis} ')
@@ -1155,7 +1196,7 @@ class DockingDashboard(QMainWindow):
         )
 
         self.field_map.selected.connect(self.select_map_target)
-        self.field_map.rejected.connect(self.map_hint.setText)
+        self.field_map.rejected.connect(self.on_map_rejected)
         self.row_entry.currentIndexChanged.connect(self.refresh_map_target)
         self.goal_x.valueChanged.connect(self.refresh_map_target)
         self.goal_y.valueChanged.connect(self.refresh_map_target)
@@ -1163,6 +1204,7 @@ class DockingDashboard(QMainWindow):
 
         if self.ros_node.speed_tests:
             self.auto_speed_label = QLabel()
+            self.auto_speed_label.setObjectName('monoValue')
             self.auto_speed_slider = QSlider(Qt.Horizontal)
             self.auto_speed_slider.setRange(5, 80)
             self.auto_speed_slider.setValue(round(self.ros_node.auto_limit * 100))
@@ -1171,88 +1213,184 @@ class DockingDashboard(QMainWindow):
             navigation_layout.addWidget(self.auto_speed_slider)
             self.auto_speed_label.setText(f'Limite linear AUTO (simulação): {self.ros_node.auto_limit:.2f} m/s')
 
+        nav_actions = QHBoxLayout()
+        nav_actions.setSpacing(8)
+
         self.navigate_button = QPushButton('IR ATÉ O DESTINO')
+        self.navigate_button.setObjectName('primaryAction')
+        self.navigate_button.setIcon(make_svg_icon('navigate', color='#E0F2FE', size=14))
+        self.navigate_button.setIconSize(QSize(14, 14))
+        self.navigate_button.clicked.connect(self.send_navigation_goal)
 
-        self.navigate_button.setObjectName('navigate')
-        self.navigate_button.clicked.connect(
-            self.send_navigation_goal
-        )
+        self.cancel_navigation_button = QPushButton('CANCELAR')
+        self.cancel_navigation_button.setObjectName('secondaryAction')
+        self.cancel_navigation_button.setIcon(make_svg_icon('cancel', color='#E2E8F0', size=14))
+        self.cancel_navigation_button.setIconSize(QSize(14, 14))
+        self.cancel_navigation_button.clicked.connect(self.cancel_navigation)
 
-        navigation_layout.addWidget(self.navigate_button)
+        nav_actions.addWidget(self.navigate_button, 3)
+        nav_actions.addWidget(self.cancel_navigation_button, 2)
+        navigation_layout.addLayout(nav_actions)
 
-        self.cancel_navigation_button = QPushButton(
-            'CANCELAR NAVEGAÇÃO'
-        )
-
-        self.cancel_navigation_button.setObjectName('cancel')
-        self.cancel_navigation_button.clicked.connect(
-            self.cancel_navigation
-        )
-
-        navigation_layout.addWidget(
-            self.cancel_navigation_button
-        )
-
-        navigation_layout.addWidget(
-            self.create_section_title('MISSÃO')
-        )
-
+        mission_box = QFrame()
+        mission_box.setObjectName('recessedBox')
+        mission_layout = QVBoxLayout(mission_box)
+        mission_layout.setContentsMargins(11, 9, 11, 9)
+        mission_layout.setSpacing(3)
+        mission_title = QLabel('ESTADO DA MISSÃO')
+        mission_title.setObjectName('metricLabel')
         self.nav_status_label = QLabel('AGUARDANDO')
-        self.nav_status_label.setStyleSheet(
-            'font-size: 16px; font-weight: bold; color: #C4B5FD;'
-        )
-
-        navigation_layout.addWidget(self.nav_status_label)
-
+        self.nav_status_label.setObjectName('navStatus')
         self.nav_feedback_label = QLabel('')
-        self.nav_feedback_label.setStyleSheet(
-            'font-size: 12px; color: #9CA3AF;'
-        )
-
+        self.nav_feedback_label.setObjectName('navFeedback')
         self.nav_feedback_label.setWordWrap(True)
+        mission_layout.addWidget(mission_title)
+        mission_layout.addWidget(self.nav_status_label)
+        mission_layout.addWidget(self.nav_feedback_label)
+        navigation_layout.addWidget(mission_box)
 
-        navigation_layout.addWidget(
-            self.nav_feedback_label
+        right_layout.addWidget(navigation_panel)
+
+        # 2) CONTROLE DE DOCKING E CONDUÇÃO MANUAL
+        control_panel = LiquidGlassPanel(variant='surface', radius=14)
+        self.apply_glass_shadow(control_panel, blur=24, y_offset=5, alpha=110)
+
+        control_layout = QVBoxLayout(control_panel)
+        control_layout.setContentsMargins(14, 10, 14, 10)
+        control_layout.setSpacing(7)
+
+        control_layout.addLayout(
+            self.create_panel_header(
+                'dock',
+                'ACOPLAMENTO & CONDUÇÃO',
+                icon_color='#2DD4BF',
+            )
         )
 
-        self.nav_server_label = QLabel(
-            'NAV2: VERIFICANDO'
+        self.dock_button = QPushButton('DOCK')
+        self.dock_button.setObjectName('dockAction')
+        self.dock_button.setIcon(make_svg_icon('dock', color='#CCFBF1', size=15))
+        self.dock_button.setIconSize(QSize(15, 15))
+        self.dock_button.clicked.connect(self.start_docking)
+        control_layout.addWidget(self.dock_button)
+
+        speed_box = QFrame()
+        speed_box.setObjectName('recessedBox')
+        speed_layout = QVBoxLayout(speed_box)
+        speed_layout.setContentsMargins(10, 7, 10, 8)
+        speed_layout.setSpacing(5)
+
+        linear_header = QHBoxLayout()
+        linear_title = QLabel('Velocidade linear')
+        linear_title.setObjectName('fieldLabel')
+        self.linear_value_label = QLabel('0.20 m/s')
+        self.linear_value_label.setObjectName('monoValue')
+        linear_header.addWidget(linear_title)
+        linear_header.addStretch()
+        linear_header.addWidget(self.linear_value_label)
+        speed_layout.addLayout(linear_header)
+
+        self.linear_slider = QSlider(Qt.Horizontal)
+        self.linear_slider.setRange(5, 50)
+        self.linear_slider.setValue(20)
+        self.linear_slider.valueChanged.connect(self.update_linear_speed)
+        speed_layout.addWidget(self.linear_slider)
+
+        angular_header = QHBoxLayout()
+        angular_title = QLabel('Velocidade angular')
+        angular_title.setObjectName('fieldLabel')
+        self.angular_value_label = QLabel('0.60 rad/s')
+        self.angular_value_label.setObjectName('monoValue')
+        angular_header.addWidget(angular_title)
+        angular_header.addStretch()
+        angular_header.addWidget(self.angular_value_label)
+        speed_layout.addLayout(angular_header)
+
+        self.angular_slider = QSlider(Qt.Horizontal)
+        self.angular_slider.setRange(10, 120)
+        self.angular_slider.setValue(60)
+        self.angular_slider.valueChanged.connect(self.update_angular_speed)
+        speed_layout.addWidget(self.angular_slider)
+
+        control_layout.addWidget(speed_box)
+
+        pad_box = QFrame()
+        pad_box.setObjectName('recessedBox')
+        pad_layout = QVBoxLayout(pad_box)
+        pad_layout.setContentsMargins(10, 7, 10, 9)
+        pad_layout.setSpacing(6)
+
+        pad_header = QHBoxLayout()
+        pad_title = QLabel('CONDUÇÃO MANUAL')
+        pad_title.setObjectName('metricLabel')
+        manual_hint = QLabel('WASD / SETAS · ESPAÇO = PARAR')
+        manual_hint.setObjectName('hint')
+        pad_header.addWidget(pad_title)
+        pad_header.addStretch()
+        pad_header.addWidget(manual_hint)
+        pad_layout.addLayout(pad_header)
+
+        direction_grid = QGridLayout()
+        direction_grid.setSpacing(6)
+        self.direction_buttons = {}
+
+        self.create_direction_button('▲', 'forward', direction_grid, 0, 1)
+        self.create_direction_button('◀', 'left', direction_grid, 1, 0)
+        self.create_direction_button('■', 'stop', direction_grid, 1, 1)
+        self.create_direction_button('▶', 'right', direction_grid, 1, 2)
+        self.create_direction_button('▼', 'backward', direction_grid, 2, 1)
+
+        pad_center = QHBoxLayout()
+        pad_center.addStretch()
+        pad_center.addLayout(direction_grid)
+        pad_center.addStretch()
+        pad_layout.addLayout(pad_center)
+
+        control_layout.addWidget(pad_box)
+        right_layout.addWidget(control_panel)
+
+        # 3) LOGS E EVENTOS
+        log_panel = LiquidGlassPanel(variant='surface', radius=14)
+        self.apply_glass_shadow(log_panel, blur=24, y_offset=5, alpha=110)
+
+        log_layout = QVBoxLayout(log_panel)
+        log_layout.setContentsMargins(14, 11, 14, 11)
+        log_layout.setSpacing(7)
+
+        log_layout.addLayout(
+            self.create_panel_header(
+                'terminal',
+                'LOGS & EVENTOS DO SISTEMA',
+                icon_color='#94A3B8',
+            )
         )
 
-        navigation_layout.addWidget(
-            self.nav_server_label
-        )
+        self.event_log = QTextEdit()
+        self.event_log.setObjectName('eventLog')
+        self.event_log.setReadOnly(True)
+        self.event_log.setMinimumHeight(68)
+        log_layout.addWidget(self.event_log, 1)
 
-        right_layout.insertWidget(0, navigation_panel)
-        right_layout.addStretch()
+        right_layout.addWidget(log_panel, 1)
 
         scroll.setWidget(right_widget)
-
-        content.addWidget(scroll, 2)
+        content.addWidget(scroll, 6)
 
         main_layout.addLayout(content, 1)
 
-        # FOOTER
-        footer_panel = QFrame()
-        footer_panel.setObjectName('panel')
+        # =================================================
+        # FOOTER / STATUS BAR
+        # =================================================
+        footer_panel = LiquidGlassPanel(variant='footer', radius=10)
+        self.apply_glass_shadow(footer_panel, blur=16, y_offset=2, alpha=80)
 
         footer_layout = QHBoxLayout(footer_panel)
+        footer_layout.setContentsMargins(16, 7, 16, 7)
 
-        self.camera_status = QLabel(
-            'CAMERA: DISCONNECTED'
-        )
-
-        self.ros_status = QLabel(
-            'ROS 2: CONNECTED'
-        )
-
-        self.robot_status = QLabel(
-            'ROBOT: IDLE'
-        )
-
-        self.source_status = QLabel(
-            'SOURCE: NONE'
-        )
+        self.camera_status = QLabel('CAMERA: DISCONNECTED')
+        self.ros_status = QLabel('ROS 2: CONNECTED')
+        self.robot_status = QLabel('ROBOT: IDLE')
+        self.source_status = QLabel('SOURCE: NONE')
 
         for label in (
             self.camera_status,
@@ -1261,6 +1399,9 @@ class DockingDashboard(QMainWindow):
             self.ros_status
         ):
             label.setObjectName('footer')
+
+        self.set_hud_state(self.camera_status, 'disconnected')
+        self.set_hud_state(self.ros_status, 'connected')
 
         footer_layout.addWidget(self.camera_status)
         footer_layout.addStretch()
@@ -1271,6 +1412,8 @@ class DockingDashboard(QMainWindow):
         footer_layout.addWidget(self.ros_status)
 
         main_layout.addWidget(footer_panel)
+
+        self.append_event_log('INFO', 'Console ATLAS ZERO inicializado (modo MANUAL).')
 
     # -----------------------------------------------------
     # SPEED
@@ -1300,9 +1443,36 @@ class DockingDashboard(QMainWindow):
         self, text, direction, layout, row, column
     ):
 
-        button = QPushButton(text)
-        button.setObjectName('direction')
-        button.setMinimumSize(55, 42)
+        icon_map = {
+            'forward': ('arrow_up', '#E2E8F0'),
+            'backward': ('arrow_down', '#E2E8F0'),
+            'left': ('arrow_left', '#E2E8F0'),
+            'right': ('arrow_right', '#E2E8F0'),
+            'stop': ('stop_square', '#FCA5A5'),
+        }
+
+        button = QPushButton('')
+        button.setObjectName('directionStop' if direction == 'stop' else 'direction')
+        button.setFixedSize(58, 38)
+        icon_name, icon_color = icon_map[direction]
+        button.setIcon(make_svg_icon(icon_name, color=icon_color, size=18))
+        button.setIconSize(QSize(18, 18))
+        button.setToolTip(direction.upper())
+
+        button.pressed.connect(
+            lambda d=direction: self.press_direction(d)
+        )
+
+        button.released.connect(
+            lambda d=direction: self.release_direction(d)
+        )
+
+        if direction == 'stop':
+            button.clicked.connect(self.stop_robot)
+        else:
+            self.direction_buttons[direction] = button
+
+        layout.addWidget(button, row, column)
 
         button.pressed.connect(
             lambda d=direction: self.press_direction(d)
@@ -1425,11 +1595,17 @@ class DockingDashboard(QMainWindow):
     def select_map_target(self, x, y):
         if self.ros_node.nav_active:
             self.map_hint.setText('Cancele ou conclua a navegação para escolher outro destino.')
+            self.append_event_log('WARN', 'Seleção de mapa ignorada: navegação ativa.')
             return
         self.row_entry.setCurrentIndex(self.row_entry.count()-1)
         self.goal_x.setValue(x)
         self.goal_y.setValue(y)
         self.map_hint.setText(f'Destino marcado em ({x:.2f}, {y:.2f}) m. Envie pelo painel de navegação.')
+        self.append_event_log('INFO', f'Destino definido no mapa: ({x:.2f}, {y:.2f}) m.')
+
+    def on_map_rejected(self, reason):
+        self.map_hint.setText(reason)
+        self.append_event_log('WARN', reason)
 
     def refresh_map_target(self):
         entry = self.row_entry.currentData()
@@ -1574,51 +1750,37 @@ class DockingDashboard(QMainWindow):
         source = node.current_source
 
         # Docking state
-        state_colors = {
-            'IDLE': '#9CA3AF',
-            'SEARCHING': '#FBBF24',
-            'ALIGNING': '#60A5FA',
-            'APPROACHING': '#34D399',
-            'DOCKED': '#22C55E',
-            'LOST': '#EF4444'
-        }
-
         self.state_label.setText(state)
-
-        self.state_label.setStyleSheet(
-            'font-size: 23px; font-weight: bold; color: '
-            + state_colors.get(state, '#FFFFFF')
-        )
+        self.set_hud_state(self.state_label, state)
 
         # Mode
         if mode == 'AUTO':
-
             self.mode_label.setText('MODO AUTO')
-            self.mode_label.setStyleSheet(
-                'font-size: 14px; font-weight: bold; color: #34D399;'
-            )
-
+            self.set_hud_state(self.mode_label, 'auto')
+            self.set_hud_state(self.auto_button, 'true', prop='hudActive')
+            self.set_hud_state(self.manual_button, 'false', prop='hudActive')
         else:
-
             self.mode_label.setText('MODO MANUAL')
-            self.mode_label.setStyleSheet(
-                'font-size: 14px; font-weight: bold; color: #60A5FA;'
-            )
+            self.set_hud_state(self.mode_label, 'manual')
+            self.set_hud_state(self.auto_button, 'false', prop='hudActive')
+            self.set_hud_state(self.manual_button, 'true', prop='hudActive')
 
         # GPS
         if self.fresh(node.last_gps_time):
 
             if node.gps_status >= 0:
                 gps_text = 'FIX'
-                gps_color = '#34D399'
+                gps_state = 'ok'
+                self.header_gnss_chip.setText('● GNSS FIX')
+                self.set_hud_state(self.header_gnss_chip, 'ok')
             else:
                 gps_text = 'NO FIX'
-                gps_color = '#EF4444'
+                gps_state = 'danger'
+                self.header_gnss_chip.setText('● GNSS NO FIX')
+                self.set_hud_state(self.header_gnss_chip, 'danger')
 
             self.gps_label.setText(gps_text)
-            self.gps_label.setStyleSheet(
-                f'font-size: 21px; font-weight: bold; color: {gps_color};'
-            )
+            self.set_hud_state(self.gps_label, gps_state)
 
             self.gps_coordinates_label.setText(
                 f'{node.latitude:.6f}\n{node.longitude:.6f}'
@@ -1627,46 +1789,75 @@ class DockingDashboard(QMainWindow):
         else:
 
             self.gps_label.setText('OFFLINE')
+            self.set_hud_state(self.gps_label, 'offline')
             self.gps_coordinates_label.setText('--')
+            self.header_gnss_chip.setText('● GNSS')
+            self.set_hud_state(self.header_gnss_chip, 'offline')
 
         # Map position
         if self.fresh(node.last_odom_time):
+
+            yaw_deg = math.degrees(node.yaw)
 
             self.position_label.setText(
                 f'X {node.position_x:.2f} / Y {node.position_y:.2f}'
             )
 
             self.orientation_label.setText(
-                f'{math.degrees(node.yaw):.1f}°'
+                f'{yaw_deg:.1f}°'
             )
+            self.heading_gauge.set_yaw_degrees(yaw_deg)
 
             self.velocity_label.setText(
                 f'{node.linear_velocity:.2f} m/s\n'
                 f'{node.angular_velocity:.2f} rad/s'
+            )
+            self.linear_bar.setValue(
+                min(80, max(0, round(abs(node.linear_velocity) * 100)))
             )
 
         else:
 
             self.position_label.setText('-- / --')
             self.orientation_label.setText('--')
+            self.heading_gauge.set_yaw_degrees(None)
             self.velocity_label.setText('--')
+            self.linear_bar.setValue(0)
 
         # LiDAR
         if self.fresh(node.last_scan_time):
 
             if node.lidar_min_distance is not None:
 
+                dist_m = node.lidar_min_distance
                 self.lidar_label.setText(
-                    f'{node.lidar_min_distance:.2f} m'
+                    f'{dist_m:.2f} m'
                 )
+                self.lidar_bar.setValue(
+                    min(500, max(0, round(dist_m * 100)))
+                )
+                if dist_m < 0.70:
+                    lidar_level = 'danger'
+                elif dist_m < 1.50:
+                    lidar_level = 'warn'
+                else:
+                    lidar_level = 'ok'
+                self.set_hud_state(self.lidar_label, lidar_level)
+                self.set_hud_state(self.lidar_bar, lidar_level, prop='hudLevel')
 
             else:
 
                 self.lidar_label.setText('NO RETURNS')
+                self.lidar_bar.setValue(500)
+                self.set_hud_state(self.lidar_label, 'ok')
+                self.set_hud_state(self.lidar_bar, 'ok', prop='hudLevel')
 
         else:
 
             self.lidar_label.setText('OFFLINE')
+            self.lidar_bar.setValue(0)
+            self.set_hud_state(self.lidar_label, 'offline')
+            self.set_hud_state(self.lidar_bar, 'offline', prop='hudLevel')
 
         # Docking distance
         if (
@@ -1677,31 +1868,33 @@ class DockingDashboard(QMainWindow):
             self.distance_label.setText(
                 f'{node.distance:.2f} m'
             )
+            closeness = max(0.0, min(5.0, 5.0 - node.distance))
+            self.dock_bar.setValue(round(closeness * 100))
 
         else:
 
             self.distance_label.setText('--.-- m')
+            self.dock_bar.setValue(0)
 
         # Camera
-        if self.fresh(node.last_camera_time):
+        cam_fresh = self.fresh(node.last_camera_time)
+        if cam_fresh:
 
             self.camera_status.setText(
                 'CAMERA: CONNECTED'
             )
-
-            self.camera_status.setStyleSheet(
-                'color: #34D399; font-size: 12px;'
-            )
+            self.set_hud_state(self.camera_status, 'connected')
+            self.header_cam_chip.setText('● CAM OK')
+            self.set_hud_state(self.header_cam_chip, 'ok')
 
         else:
 
             self.camera_status.setText(
                 'CAMERA: DISCONNECTED'
             )
-
-            self.camera_status.setStyleSheet(
-                'color: #EF4444; font-size: 12px;'
-            )
+            self.set_hud_state(self.camera_status, 'disconnected')
+            self.header_cam_chip.setText('● CAM OFF')
+            self.set_hud_state(self.header_cam_chip, 'danger')
 
         # Footer
         self.robot_status.setText(
@@ -1724,20 +1917,40 @@ class DockingDashboard(QMainWindow):
             self.nav_server_label.setText(
                 'NAV2: CONNECTED'
             )
-
-            self.nav_server_label.setStyleSheet(
-                'color: #34D399; font-size: 12px;'
-            )
+            self.set_hud_state(self.nav_server_label, 'connected')
+            self.header_nav_chip.setText('● NAV2 OK')
+            self.set_hud_state(self.header_nav_chip, 'ok')
 
         else:
 
             self.nav_server_label.setText(
                 'NAV2: DISCONNECTED'
             )
+            self.set_hud_state(self.nav_server_label, 'disconnected')
+            self.header_nav_chip.setText('● NAV2 WAIT')
+            self.set_hud_state(self.header_nav_chip, 'warn')
 
-            self.nav_server_label.setStyleSheet(
-                'color: #EF4444; font-size: 12px;'
-            )
+        # Registro de transições reais no log
+        self._record_transition('mode', mode, 'INFO', f'Modo de controle: {mode}.')
+        self._record_transition(
+            'state',
+            state,
+            'ERR' if state == 'LOST' else 'INFO',
+            f'Estado de docking: {state}.',
+        )
+        nav_status = node.nav_status
+        nav_level = (
+            'ERR' if nav_status.startswith('ERRO') or 'REJEITADO' in nav_status or 'ABORTADA' in nav_status
+            else 'WARN' if 'CANCEL' in nav_status or 'INDISPON' in nav_status
+            else 'INFO'
+        )
+        self._record_transition('nav_status', nav_status, nav_level, f'Missão: {nav_status}.')
+        self._record_transition(
+            'cam_fresh',
+            cam_fresh,
+            'INFO' if cam_fresh else 'WARN',
+            'Feed de câmera conectado.' if cam_fresh else 'Sinal de câmera indisponível.',
+        )
 
         if node.speed_tests and not self.auto_speed_slider.isSliderDown():
             value = round(node.auto_limit * 100)
@@ -1775,6 +1988,7 @@ class DockingDashboard(QMainWindow):
             and not docking_active
             and source != 'NAVIGATION'
         )
+        self.set_hud_state(self.dock_button, 'true' if docking_active else 'false', prop='hudActive')
 
         if docking_active:
             self.dock_button.setText('DOCKING ACTIVE')
