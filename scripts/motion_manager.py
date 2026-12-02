@@ -52,6 +52,7 @@ class MotionManager(Node):
         self.stop_zone = self.declare_parameter(
             'laser_stop_zone', [-0.47, 0.57, -0.68, 0.68]
         ).value
+        self.scan_time = -math.inf
         self.scan_clear_time = -math.inf
         self.fix_time = -math.inf
         self.position_time = -math.inf
@@ -129,11 +130,13 @@ class MotionManager(Node):
         return msg.header.stamp.sec + msg.header.stamp.nanosec * 1e-9
 
     def scan_callback(self, msg):
+        self.scan_time = -math.inf
         self.scan_clear_time = -math.inf
         if msg.header.frame_id != 'laser_frame' or not msg.ranges:
             return
         xmin, xmax, ymin, ymax = self.stop_zone
         has_reading = False
+        obstacle_in_stop_zone = False
         for index, distance in enumerate(msg.ranges):
             if distance == math.inf:
                 has_reading = True
@@ -145,9 +148,11 @@ class MotionManager(Node):
             x = distance * math.cos(angle)
             y = distance * math.sin(angle)
             if xmin <= x <= xmax and ymin <= y <= ymax:
-                return
+                obstacle_in_stop_zone = True
         if has_reading:
-            self.scan_clear_time = self.stamp_seconds(msg)
+            self.scan_time = self.stamp_seconds(msg)
+            if not obstacle_in_stop_zone:
+                self.scan_clear_time = self.scan_time
 
     def fix_callback(self, msg):
         valid = msg.status.status >= 0 and all(map(math.isfinite, (msg.latitude, msg.longitude)))
@@ -271,13 +276,16 @@ class MotionManager(Node):
 
         elif self.mode == 'AUTO':
             sensor_now = self.get_clock().now().nanoseconds * 1e-9
-            if not self.sensor_fresh(sensor_now, self.scan_clear_time):
+            if not self.sensor_fresh(sensor_now, self.scan_time):
                 self.cmd_pub.publish(output)
                 return
 
             if self.auto_source == 'DOCKING':
 
-                if now - self.docking_time <= self.cmd_timeout:
+                if (
+                    self.sensor_fresh(sensor_now, self.scan_clear_time)
+                    and now - self.docking_time <= self.cmd_timeout
+                ):
                     output = self.docking_cmd
 
             elif self.auto_source == 'NAVIGATION':
