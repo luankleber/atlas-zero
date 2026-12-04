@@ -51,6 +51,13 @@ SVG_ICONS = {
           <rect x="9" y="9" width="6" height="6" rx="1" fill="{color}" stroke="none"/>
         </svg>
     """,
+    'gamepad': """
+        <svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.8"
+             stroke-linecap="round" stroke-linejoin="round">
+          <path d="M7 6h10c3 0 4 3 5 10 0 3-2 4-4 2l-3-3H9l-3 3c-2 2-4 1-4-2 1-7 2-10 5-10z"/>
+          <path d="M6 10h4m-2-2v4m7-2h.2m2 2h.2"/>
+        </svg>
+    """,
     'navigate': """
         <svg viewBox="0 0 24 24" fill="none" stroke="{color}" stroke-width="1.9"
              stroke-linecap="round" stroke-linejoin="round">

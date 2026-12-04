@@ -205,3 +205,12 @@ Selecione o tópico:
 - Implementar leitura e identificação dos códigos de barras dos painéis.
 - Desenvolver sistema de inspeção automatizada.
 - Integrar planejamento e gerenciamento de missões.
+### Controle de Xbox, PlayStation ou genérico
+
+Conecte o controle por USB ou Bluetooth ao PC que executa o dashboard e pressione um botão ou mova um analógico. Em **Condução manual**, o cartão passa de **NO GAMEPAD** (cinza) para o nome do controle (branco). Deslize de **Off** para **On** para ver os comandos em verde. No modo **MANUAL**, centralize o analógico esquerdo e solte RB e LB para habilitar o movimento. Segure **RB (R1)** para avançar ou **LB (L1)** para recuar na velocidade linear ajustada no painel. O analógico esquerdo controla a direção e também permite avançar ou recuar proporcionalmente quando os dois botões estão soltos. Pressionar ambos zera o movimento linear. O teclado mantém prioridade. Ao desconectar, o cartão volta a **Off**.
+
+O painel procura interfaces Linux legíveis em `/dev/input/event*` e `/dev/input/js*`. Se o cartão permanecer apagado, confira se o dispositivo aparece em `/proc/bus/input/devices` e se o usuário que abriu o painel pode ler a interface correspondente. Em contêiner ou máquina virtual, o dispositivo precisa estar disponível dentro desse ambiente. Se definiu `ATLAS_GAMEPAD_DEVICE`, confira o caminho ou use `unset ATLAS_GAMEPAD_DEVICE` antes de iniciar o painel para voltar à busca automática.
+
+No WSL2, o dashboard também lê controles Xbox e compatíveis com XInput diretamente do Windows por meio do Windows PowerShell. A leitura é automática quando não há interface de controle Linux acessível e a variável `ATLAS_GAMEPAD_DEVICE` está sem definição. Pressione um botão após abrir o painel para identificar o controle e depois ative **On**.
+
+Ao sair do dashboard, o seletor passa para **Off** e o comando manual é zerado. Volte em menos de 30 segundos para restaurar **On** se o mesmo controle permaneceu conectado. Centralize o analógico para retomar a condução. Após 30 segundos ou uma desconexão, ative **On** manualmente.

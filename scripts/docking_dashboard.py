@@ -6,6 +6,8 @@ import math
 from datetime import datetime
 from pathlib import Path
 
+from manual_gamepad import ManualGamepad
+
 import cv2
 import numpy as np
 import yaml
@@ -48,7 +50,8 @@ from PyQt5.QtWidgets import (
     QGraphicsDropShadowEffect
 )
 
-from PyQt5.QtCore import Qt, QTimer, QPointF, QRectF, QSize, pyqtSignal
+from PyQt5.QtSvg import QSvgRenderer
+from PyQt5.QtCore import QByteArray, Qt, QTimer, QPointF, QRectF, QSize, pyqtSignal
 from PyQt5.QtGui import QColor, QImage, QPainter, QPen, QPixmap, QPolygonF
 
 _SCRIPT_DIR = str(Path(__file__).resolve().parent)
@@ -637,6 +640,10 @@ class DockingDashboard(QMainWindow):
         self.angular_speed = 0.60
 
         self.pressed_keys = set()
+        self.gamepad = ManualGamepad()
+        self.dashboard_active = QApplication.applicationState() == Qt.ApplicationActive
+        self.resume_device = None
+        self.resume_deadline = 0.
         self._last_log_state = {}
 
         self.setFocusPolicy(Qt.StrongFocus)
@@ -644,6 +651,7 @@ class DockingDashboard(QMainWindow):
         self.load_stylesheet()
 
         self.build_ui()
+        QApplication.instance().applicationStateChanged.connect(self.dashboard_focus_changed)
 
         self.ros_node.image_callback_ui = self.update_camera
 
@@ -1323,12 +1331,42 @@ class DockingDashboard(QMainWindow):
         pad_header = QHBoxLayout()
         pad_title = QLabel('CONDUÇÃO MANUAL')
         pad_title.setObjectName('metricLabel')
-        manual_hint = QLabel('WASD / SETAS · ESPAÇO = PARAR')
+        manual_hint = QLabel('WASD / SETAS / ANALÓGICO · ESPAÇO = PARAR')
         manual_hint.setObjectName('hint')
         pad_header.addWidget(pad_title)
         pad_header.addStretch()
         pad_header.addWidget(manual_hint)
         pad_layout.addLayout(pad_header)
+
+        gamepad_card = QFrame()
+        gamepad_card.setStyleSheet('QFrame { background: #202831; border-radius: 5px; }')
+        gamepad_card.setFixedWidth(150)
+        card_layout = QVBoxLayout(gamepad_card)
+        card_layout.setContentsMargins(8, 5, 8, 5)
+        card_layout.setSpacing(1)
+        self.gamepad_status = QLabel()
+        self.gamepad_status.setStyleSheet('font-size: 10px; font-weight: bold; color: white;')
+        self.gamepad_inputs = QLabel()
+        self.gamepad_inputs.setStyleSheet('font-size: 10px; color: #40dc88; background: #192128;')
+        self.gamepad_icon = QLabel()
+        self.gamepad_icon.setAlignment(Qt.AlignCenter)
+        card_layout.addWidget(self.gamepad_status)
+        card_layout.addWidget(self.gamepad_inputs)
+        card_layout.addWidget(self.gamepad_icon)
+        switch_row = QHBoxLayout()
+        self.gamepad_switch = QSlider(Qt.Horizontal)
+        self.gamepad_switch.setRange(0, 1)
+        self.gamepad_switch.setFixedWidth(38)
+        self.gamepad_switch.setAccessibleName('Ativar controle no robô')
+        self.gamepad_switch.setFocusPolicy(Qt.NoFocus)
+        self.gamepad_permission = QLabel('Off')
+        switch_row.addWidget(self.gamepad_switch)
+        switch_row.addStretch()
+        switch_row.addWidget(self.gamepad_permission)
+        card_layout.addLayout(switch_row)
+        self.gamepad_state = None
+        self.refresh_gamepad_status()
+        self.gamepad_switch.valueChanged.connect(self.toggle_gamepad)
 
         direction_grid = QGridLayout()
         direction_grid.setSpacing(6)
@@ -1342,6 +1380,8 @@ class DockingDashboard(QMainWindow):
 
         pad_center = QHBoxLayout()
         pad_center.addStretch()
+        pad_center.addWidget(gamepad_card)
+        pad_center.addSpacing(12)
         pad_center.addLayout(direction_grid)
         pad_center.addStretch()
         pad_layout.addLayout(pad_center)
@@ -1523,6 +1563,7 @@ class DockingDashboard(QMainWindow):
     def arm_auto_mode(self):
 
         self.pressed_keys.clear()
+        self.gamepad.armed = False
 
         self.ros_node.stop_manual()
 
@@ -1540,6 +1581,7 @@ class DockingDashboard(QMainWindow):
         self.ros_node.set_auto_source('NONE')
 
         self.pressed_keys.clear()
+        self.gamepad.armed = False
 
         self.ros_node.stop_manual()
         self.ros_node.set_mode('MANUAL')
@@ -1552,6 +1594,7 @@ class DockingDashboard(QMainWindow):
         self.ros_node.cancel_navigation()
 
         self.pressed_keys.clear()
+        self.gamepad.armed = False
 
         self.ros_node.stop_manual()
 
@@ -1563,6 +1606,7 @@ class DockingDashboard(QMainWindow):
     def stop_robot(self):
 
         self.pressed_keys.clear()
+        self.gamepad.armed = False
 
         self.ros_node.cancel_navigation()
 
@@ -1686,13 +1730,101 @@ class DockingDashboard(QMainWindow):
     # CONDUÇÃO MANUAL
     # -----------------------------------------------------
 
+    def gamepad_connection(self):
+        device = self.gamepad.selected
+        return (device, getattr(device, 'generation', 0)) if device else None
+
+    def dashboard_focus_changed(self, state):
+        active = state == Qt.ApplicationActive
+        if active == self.dashboard_active:
+            return
+        self.dashboard_active = active
+        if not active:
+            self.pressed_keys.clear()
+            if self.gamepad_switch.value():
+                self.resume_device = self.gamepad_connection()
+                self.resume_deadline = time.monotonic() + 30
+            self.gamepad_switch.setValue(0)
+        self.update_manual_control()
+        if active and self.resume_device is not None:
+            self.resume_device = None
+            self.gamepad_switch.setValue(1)
+
+    def refresh_gamepad_status(self):
+        device = self.gamepad.selected
+        if device is None:
+            self.gamepad_switch.blockSignals(True)
+            self.gamepad_switch.setValue(0)
+            self.gamepad_switch.blockSignals(False)
+        enabled = bool(self.gamepad_switch.value())
+        buttons = set(device.buttons) if device and enabled else set()
+        axes = device.axes if device and enabled else {}
+        for slot, negative, positive in ((6, 'LEFT', 'RIGHT'), (7, 'UP', 'DOWN')):
+            value = axes.get(slot, 0)
+            if value:
+                buttons.add(positive if value > 0 else negative)
+        for slot, label in ((4, 'LT'), (5, 'RT')):
+            if axes.get(slot, 0):
+                buttons.add(label)
+        sticks = tuple(round(axes.get(i, 0) * 5) for i in range(4))
+        state = (device, enabled, frozenset(buttons), sticks, self.dashboard_active)
+        if self.gamepad_state == state:
+            return
+        self.gamepad_state = state
+        self.gamepad_switch.setEnabled(bool(device) and self.dashboard_active)
+        name = device.name.upper() if device else 'NO GAMEPAD'
+        self.gamepad_status.setTextFormat(Qt.PlainText)
+        self.gamepad_status.setText(self.gamepad_status.fontMetrics().elidedText(name, Qt.ElideRight, 133))
+        self.gamepad_status.setToolTip(name if device else 'Conecte o controle e mova um analógico ou pressione um botão.')
+        self.gamepad_permission.setText('On' if enabled else 'Off')
+        self.gamepad_permission.setStyleSheet('color: #40dc88' if enabled else 'color: #9ca5ae')
+        labels = buttons.copy()
+        if any(sticks[:2]):
+            labels.add('LS')
+        if any(sticks[2:]):
+            labels.add('RS')
+        self.gamepad_inputs.setText('  '.join(sorted(labels)) or ' ')
+        body = '#ededed' if device else '#737a81'
+        def ink(label):
+            return '#27c76c' if label in buttons else '#4e5864'
+        shapes = [f'<path fill="{body}" d="M23 10 Q31 6 40 12 L60 12 Q70 6 79 10 Q88 12 94 43 Q99 65 88 66 Q84 66 72 52 L28 52 Q16 66 12 66 Q1 65 6 43 Q12 12 23 10Z"/>']
+        for label, x, y, radius in [('A',75,32,3), ('B',82,25,3), ('X',68,25,3), ('Y',75,18,3),
+                                     ('BACK',46,30,2), ('START',54,30,2), ('HOME',50,18,2)]:
+            shapes.append(f'<circle cx="{x}" cy="{y}" r="{radius}" fill="{ink(label)}"/>')
+        for label, x, y, dx, dy in [('LS',26,25,*sticks[:2]), ('RS',62,41,*sticks[2:])]:
+            color = '#27c76c' if dx or dy else ink(label)
+            shapes.append(f'<circle cx="{x+dx}" cy="{y+dy}" r="6" fill="{color}"/>')
+        for label, x, y in [('UP',37,36), ('DOWN',37,42), ('LEFT',34,39), ('RIGHT',40,39)]:
+            shapes.append(f'<rect x="{x}" y="{y}" width="4" height="4" fill="{ink(label)}"/>')
+        for label, x, y in [('LB',21,9), ('RB',68,9), ('LT',23,6), ('RT',66,6)]:
+            shapes.append(f'<rect x="{x}" y="{y}" width="12" height="3" rx="1" fill="{ink(label)}"/>')
+        svg = '<svg viewBox="0 0 100 70">' + ''.join(shapes) + '</svg>'
+        pixmap = QPixmap(108, 76)
+        pixmap.fill(Qt.transparent)
+        painter = QPainter(pixmap)
+        QSvgRenderer(QByteArray(svg.encode())).render(painter)
+        painter.end()
+        self.gamepad_icon.setPixmap(pixmap)
+
+    def toggle_gamepad(self, enabled):
+        self.gamepad.armed = False
+        self.update_manual_control()
+
     def update_manual_control(self):
 
-        if self.ros_node.current_mode != 'MANUAL':
+        manual = self.ros_node.current_mode == 'MANUAL'
+        drive, turn = self.gamepad.sample(self.dashboard_active and manual and self.gamepad_switch.value()
+                                       and not self.pressed_keys)
+        if self.resume_device is not None and (time.monotonic() >= self.resume_deadline
+                                               or self.gamepad_connection() != self.resume_device):
+            self.resume_device = None
+        self.refresh_gamepad_status()
+
+        if not manual:
             return
 
-        linear = 0.0
-        angular = 0.0
+        linear = drive * self.linear_speed
+        angular = turn * self.angular_speed
 
         if 'forward' in self.pressed_keys:
             linear += self.linear_speed
@@ -2029,6 +2161,7 @@ class DockingDashboard(QMainWindow):
     def closeEvent(self, event):
 
         self.pressed_keys.clear()
+        self.gamepad.close()
 
         self.ros_node.shutdown_commands()
 
