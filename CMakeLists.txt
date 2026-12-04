@@ -54,6 +54,7 @@ install(
   FILES
     scripts/chevron_down.svg
     scripts/chevron_up.svg
+    scripts/manual_gamepad.py
     scripts/hud_widgets.py
     scripts/liquid_hud.qss
   DESTINATION lib/${PROJECT_NAME}

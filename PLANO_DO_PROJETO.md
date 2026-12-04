@@ -143,3 +143,17 @@ Registrar `/tf`, `/tf_static`, `/clock`, `/gps/fix`, `/odom`, `/odometry/gps`, `
 ## Decisões que dependem do robô real
 
 Medir largura útil dos corredores, geometria da base e distância de frenagem; obter posição e altura da antena e câmeras, origem do heading absoluto e indicadores de qualidade do receptor. Definir onde a inspeção começa e termina, tolerâncias lateral/angular, expectativa com perda de RTK e quem autoriza a retomada. Esses dados determinam margem de keepout, velocidade e distância de aproximação. A referência geométrica da simulação e o footprint estimado das malhas estão na seção de estado atual. A etapa de campo continua dependendo do levantamento físico e da calibração do heading do RTK.
+
+### Teleoperação por controle no painel
+
+O painel passou a ler controles Linux joydev no modo MANUAL e a usar o mesmo publicador de velocidade do WASD. Verificação por compilação Python e eventos simulados de eixos, zona morta, bloqueio até centralizar e desconexão. Próxima etapa aberta: validar o mapeamento e a parada com controles físicos de Xbox e PlayStation via USB e Bluetooth.
+
+O dashboard agora exibe a conexão do controle ao PC e permite ativar ou desativar seu uso em Condução manual. Teste do painel Qt sem tela, com eventos simulados, verificou conexão, desconexão, interrupção do comando, uso do teclado com o controle desativado e bloqueio na reativação com analógico inclinado. Continua pendente a validação com hardware físico.
+
+A revisão do cartão de controle substitui o indicador anterior. O painel agora monitora interfaces evdev e joydev e identifica o primeiro controle que receber uma entrada real. O uso inicia em Off. Em On, o cartão mostra botões pressionados e deslocamento dos analógicos. Um teste Qt sem tela com eventos evdev simulados verificou detecção pelo botão, ativação, destaque visual, comando manual, parada e desconexão. O ambiente de teste não expõe /dev/input; a validação física no PC do operador permanece aberta.
+
+No PC do operador, o Windows identificou um Xbox 360, enquanto o WSL2 não expôs interfaces de entrada Linux. O painel agora usa XInput via Windows PowerShell nesse cenário. A validação pelo módulo instalado recebeu uma amostra real do Xbox em repouso. Resta verificar o acionamento pelo operador no dashboard e a condução física.
+
+O dashboard suspende a condução manual ao perder foco e restaura On se o operador retornar em menos de 30 segundos e o mesmo controle permanecer conectado. Teste Qt sem tela com controle simulado verificou parada imediata, retorno dentro do prazo com analógico inclinado, expiração e desconexão. Próxima verificação: alternar entre o dashboard WSLg e uma janela do Windows com o Xbox físico.
+
+No modo manual, RB/R1 avança e LB/L1 recua na velocidade linear do painel. A direção continua no analógico esquerdo. Teste com entradas simuladas verificou os dois sentidos em curva, cancelamento linear com ambos pressionados, retorno ao eixo vertical e bloqueio ao reativar com um botão segurado. Falta validar a condução com o controle físico.
