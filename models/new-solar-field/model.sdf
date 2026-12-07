@@ -3,6 +3,22 @@
   <model name="atlas_environment">
     <static>true</static>
     <link name="environment_link">
+      <visual name="panel_serial_labels">
+        <geometry><mesh><uri>model://new-solar-field/meshes/panel_labels.stl</uri></mesh></geometry>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material>
+      </visual>
+      <visual name="panel_serial_print">
+        <geometry><mesh><uri>model://new-solar-field/meshes/panel_print.stl</uri></mesh></geometry>
+        <material><ambient>0.01 0.01 0.01 1</ambient><diffuse>0.01 0.01 0.01 1</diffuse></material>
+      </visual>
+      <visual name="row_marker_plates">
+        <geometry><mesh><uri>model://new-solar-field/meshes/row_plates.stl</uri></mesh></geometry>
+        <material><ambient>1 1 1 1</ambient><diffuse>1 1 1 1</diffuse></material>
+      </visual>
+      <visual name="row_marker_ink">
+        <geometry><mesh><uri>model://new-solar-field/meshes/row_ink.stl</uri></mesh></geometry>
+        <material><ambient>0.01 0.01 0.01 1</ambient><diffuse>0.01 0.01 0.01 1</diffuse></material>
+      </visual>
       <visual name="chaseline">
         <geometry>
           <mesh>
