@@ -1353,20 +1353,15 @@ class DockingDashboard(QMainWindow):
         card_layout.addWidget(self.gamepad_status)
         card_layout.addWidget(self.gamepad_inputs)
         card_layout.addWidget(self.gamepad_icon)
-        switch_row = QHBoxLayout()
-        self.gamepad_switch = QSlider(Qt.Horizontal)
-        self.gamepad_switch.setRange(0, 1)
-        self.gamepad_switch.setFixedWidth(38)
+        self.gamepad_switch = QPushButton('Off')
+        self.gamepad_switch.setCheckable(True)
         self.gamepad_switch.setAccessibleName('Ativar controle no robô')
         self.gamepad_switch.setFocusPolicy(Qt.NoFocus)
-        self.gamepad_permission = QLabel('Off')
-        switch_row.addWidget(self.gamepad_switch)
-        switch_row.addStretch()
-        switch_row.addWidget(self.gamepad_permission)
-        card_layout.addLayout(switch_row)
+        self.gamepad_switch.setStyleSheet('QPushButton:checked { color: #40dc88; }')
+        card_layout.addWidget(self.gamepad_switch)
         self.gamepad_state = None
         self.refresh_gamepad_status()
-        self.gamepad_switch.valueChanged.connect(self.toggle_gamepad)
+        self.gamepad_switch.toggled.connect(self.toggle_gamepad)
 
         direction_grid = QGridLayout()
         direction_grid.setSpacing(6)
@@ -1741,22 +1736,22 @@ class DockingDashboard(QMainWindow):
         self.dashboard_active = active
         if not active:
             self.pressed_keys.clear()
-            if self.gamepad_switch.value():
+            if self.gamepad_switch.isChecked():
                 self.resume_device = self.gamepad_connection()
                 self.resume_deadline = time.monotonic() + 30
-            self.gamepad_switch.setValue(0)
+            self.gamepad_switch.setChecked(False)
         self.update_manual_control()
         if active and self.resume_device is not None:
             self.resume_device = None
-            self.gamepad_switch.setValue(1)
+            self.gamepad_switch.setChecked(True)
 
     def refresh_gamepad_status(self):
         device = self.gamepad.selected
         if device is None:
             self.gamepad_switch.blockSignals(True)
-            self.gamepad_switch.setValue(0)
+            self.gamepad_switch.setChecked(False)
             self.gamepad_switch.blockSignals(False)
-        enabled = bool(self.gamepad_switch.value())
+        enabled = self.gamepad_switch.isChecked()
         buttons = set(device.buttons) if device and enabled else set()
         axes = device.axes if device and enabled else {}
         for slot, negative, positive in ((6, 'LEFT', 'RIGHT'), (7, 'UP', 'DOWN')):
@@ -1776,8 +1771,7 @@ class DockingDashboard(QMainWindow):
         self.gamepad_status.setTextFormat(Qt.PlainText)
         self.gamepad_status.setText(self.gamepad_status.fontMetrics().elidedText(name, Qt.ElideRight, 133))
         self.gamepad_status.setToolTip(name if device else 'Conecte o controle e mova um analógico ou pressione um botão.')
-        self.gamepad_permission.setText('On' if enabled else 'Off')
-        self.gamepad_permission.setStyleSheet('color: #40dc88' if enabled else 'color: #9ca5ae')
+        self.gamepad_switch.setText('On' if enabled else 'Off')
         labels = buttons.copy()
         if any(sticks[:2]):
             labels.add('LS')
@@ -1813,7 +1807,7 @@ class DockingDashboard(QMainWindow):
     def update_manual_control(self):
 
         manual = self.ros_node.current_mode == 'MANUAL'
-        drive, turn = self.gamepad.sample(self.dashboard_active and manual and self.gamepad_switch.value()
+        drive, turn = self.gamepad.sample(self.dashboard_active and manual and self.gamepad_switch.isChecked()
                                        and not self.pressed_keys)
         if self.resume_device is not None and (time.monotonic() >= self.resume_deadline
                                                or self.gamepad_connection() != self.resume_device):
@@ -2112,7 +2106,8 @@ class DockingDashboard(QMainWindow):
         docking_active = state in (
             'SEARCHING',
             'ALIGNING',
-            'APPROACHING'
+            'APPROACHING',
+            'REVERSING'
         )
 
         self.dock_button.setEnabled(

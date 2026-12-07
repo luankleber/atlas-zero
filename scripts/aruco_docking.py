@@ -40,6 +40,10 @@ class ArucoDocking(Node):
 
         # Controle de docking
         self.target_distance = 1.50
+        self.entry_distance = self.declare_parameter('entry_distance', 2.0).value
+        self.lateral_tolerance = self.declare_parameter('lateral_tolerance', 0.05).value
+        if self.entry_distance <= self.target_distance or self.lateral_tolerance <= 0:
+            raise ValueError('Confira entry_distance e lateral_tolerance.')
 
         self.max_linear_speed = 0.20
         self.max_angular_speed = 0.60
@@ -259,7 +263,19 @@ class ArucoDocking(Node):
                 distance = float(np.linalg.norm(tvec))
 
                 # Atualiza posição do marcador
-                self.marker_position = (x, y, z)
+                normal = cv2.Rodrigues(rvec)[0][:, 2]
+                # Eixo de entrada aponta para dentro da placa, em vista superior.
+                heading = math.atan2(-normal[0], -normal[2])
+                if (not np.isfinite([x, z, heading]).all() or z <= 0
+                        or math.hypot(normal[0], normal[2]) < 0.5
+                        or abs(heading) >= math.pi / 2):
+                    self.marker_position = None
+                    break
+                # Suaviza a normal da placa uma vez por imagem recebida.
+                if self.marker_position is not None:
+                    previous_heading = self.marker_position[2]
+                    heading = previous_heading + 0.25 * (heading - previous_heading)
+                self.marker_position = (x, z, heading)
 
                 self.last_detection_time = time.monotonic()
                 self.ever_detected = True
@@ -367,65 +383,37 @@ class ArucoDocking(Node):
             self.stop_robot()
             return
 
-        x, y, z = self.marker_position
+        x, z, heading = self.marker_position
+        # Deslocamento da câmera em relação ao base_drive, no plano direita/frente.
+        right = x + 0.156195
+        forward = z - 0.077110
+        lateral = right * math.cos(heading) - forward * math.sin(heading)
+        depth = x * math.sin(heading) + z * math.cos(heading)
+        at_entry = depth <= self.entry_distance
+        centered = abs(lateral) <= self.lateral_tolerance
 
-        # Ângulo horizontal até o marcador
-        angle_error = math.atan2(x, z)
-
+        aligned = centered and abs(heading) <= self.angular_tolerance
         cmd = Twist()
-
-        # ALIGNING
-        if abs(angle_error) > self.angular_tolerance:
-
-            self.set_state('ALIGNING')
-
-            angular_speed = -self.angular_kp * angle_error
-
-            angular_speed = max(
-                -self.max_angular_speed,
-                min(self.max_angular_speed, angular_speed)
-            )
-
-            if abs(angular_speed) < 0.08:
-
-                angular_speed = math.copysign(
-                    0.08,
-                    angular_speed
-                )
-
-            cmd.angular.z = angular_speed
-
-        # APPROACHING
-        elif z > self.target_distance:
-
-            self.set_state('APPROACHING')
-
-            distance_error = z - self.target_distance
-
-            linear_speed = self.linear_kp * distance_error
-
-            linear_speed = min(
-                self.max_linear_speed,
-                linear_speed
-            )
-
-            if linear_speed < 0.04:
-                linear_speed = 0.04
-
-            cmd.linear.x = linear_speed
-
-        # DOCKED
-        else:
-
+        # Mantém a ré até recuperar espaço para descrever a próxima curva.
+        reversing = (self.state == 'REVERSING' and depth < self.entry_distance + 1.0)
+        if reversing or (at_entry and not aligned):
+            self.set_state('REVERSING')
+            cmd.linear.x = -0.10
+            steering = heading
+        elif depth <= self.target_distance:
             self.set_state('DOCKED')
-
-            self.get_logger().info(
-                f'Docking concluido! Distancia: {z:.2f} m'
-            )
-
             self.stop_robot()
             return
+        else:
+            self.set_state('APPROACHING')
+            lookahead = max(0.30, (depth - self.entry_distance) * 0.5)
+            correction = max(-0.40, min(0.40, math.atan2(lateral, lookahead)))
+            steering = heading + correction
+            speed = max(0.04, self.linear_kp * (depth - self.target_distance))
+            cmd.linear.x = min(self.max_linear_speed, speed) / (1.0 + abs(steering))
 
+        cmd.angular.z = max(-self.max_angular_speed,
+                            min(self.max_angular_speed, -self.angular_kp * steering))
         self.cmd_pub.publish(cmd)
 
 
