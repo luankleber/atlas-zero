@@ -102,8 +102,8 @@ O controlador implementa uma máquina de estados:
 |---|---|
 | `IDLE` | Aguarda ativação manual |
 | `SEARCHING` | Aguarda a detecção do marcador |
-| `ALIGNING` | Corrige a orientação do robô |
-| `APPROACHING` | Avança em direção ao marcador |
+| `APPROACHING` | Aproxima o centro do robô do eixo perpendicular à placa e segue esse eixo na entrada |
+| `REVERSING` | Se entrar desalinhado, recua a 0,10 m/s corrigindo a orientação até recuperar 1 m além da entrada |
 | `DOCKED` | Finaliza a aproximação |
 | `LOST` | Interrompe a movimentação quando perde o marcador |
 
@@ -112,7 +112,9 @@ Parâmetros atuais:
 | Parâmetro | Valor |
 |---|---:|
 | ID do marcador | 42 |
-| Distância desejada | 1,50 m |
+| Distância final da câmera ao plano da placa | 1,50 m |
+| Início da zona de entrada (`entry_distance`) | 2,00 m |
+| Tolerância lateral do centro de tração (`lateral_tolerance`) | ±0,05 m |
 | Velocidade linear máxima | 0,20 m/s |
 | Velocidade angular máxima | 0,60 rad/s |
 | Tolerância angular | ±3° |
@@ -207,7 +209,7 @@ Selecione o tópico:
 - Integrar planejamento e gerenciamento de missões.
 ### Controle de Xbox, PlayStation ou genérico
 
-Conecte o controle por USB ou Bluetooth ao PC que executa o dashboard e pressione um botão ou mova um analógico. Em **Condução manual**, o cartão passa de **NO GAMEPAD** (cinza) para o nome do controle (branco). Deslize de **Off** para **On** para ver os comandos em verde. No modo **MANUAL**, centralize o analógico esquerdo e solte RB e LB para habilitar o movimento. Segure **RB (R1)** para avançar ou **LB (L1)** para recuar na velocidade linear ajustada no painel. O analógico esquerdo controla a direção e também permite avançar ou recuar proporcionalmente quando os dois botões estão soltos. Pressionar ambos zera o movimento linear. O teclado mantém prioridade. Ao desconectar, o cartão volta a **Off**.
+Conecte o controle por USB ou Bluetooth ao PC que executa o dashboard e pressione um botão ou mova um analógico. Em **Condução manual**, o cartão passa de **NO GAMEPAD** (cinza) para o nome do controle (branco). Clique em **Off** para ativar o controle e ver os comandos em verde. Clique em **On** para desativá-lo. No modo **MANUAL**, centralize o analógico esquerdo e solte RB e LB para habilitar o movimento. Segure **RB (R1)** para avançar ou **LB (L1)** para recuar na velocidade linear ajustada no painel. O analógico esquerdo controla a direção e também permite avançar ou recuar proporcionalmente quando os dois botões estão soltos. Pressionar ambos zera o movimento linear. O teclado mantém prioridade. Ao desconectar, o cartão volta a **Off**.
 
 O painel procura interfaces Linux legíveis em `/dev/input/event*` e `/dev/input/js*`. Se o cartão permanecer apagado, confira se o dispositivo aparece em `/proc/bus/input/devices` e se o usuário que abriu o painel pode ler a interface correspondente. Em contêiner ou máquina virtual, o dispositivo precisa estar disponível dentro desse ambiente. Se definiu `ATLAS_GAMEPAD_DEVICE`, confira o caminho ou use `unset ATLAS_GAMEPAD_DEVICE` antes de iniciar o painel para voltar à busca automática.
 
