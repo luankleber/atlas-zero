@@ -40,17 +40,16 @@ def main():
     for index, panel in enumerate(panels):
         matrix = list(map(float, panel.find('{*}matrix').text.split()))
         x, y = matrix[3], matrix[7]
-        # Face an inspection aisle, including on both outermost rows.
-        normal = 1 if y < 0 else -1
-        surface = y + normal * (abs(matrix[5]) + 0.003)
+        # The back of each panel faces +Y in this field model.
+        surface = y + abs(matrix[5]) + 0.003
 
         def rectangle(mesh, left, bottom, width, height, offset):
-            vertices = [(x - normal * u * LABEL_SCALE, surface + normal * offset, HEIGHT + v * LABEL_SCALE)
+            vertices = [(x - u * LABEL_SCALE, surface + offset, HEIGHT + v * LABEL_SCALE)
                         for u, v in [(left, bottom), (left + width, bottom),
                                      (left + width, bottom + height), (left, bottom + height)]]
             for indices in [(0, 1, 2), (0, 2, 3)]:
                 coords = [c for i in indices for c in vertices[i]]
-                mesh.append(struct.pack('<12fH', 0, normal, 0, *coords, 0))
+                mesh.append(struct.pack('<12fH', 0, 1, 0, *coords, 0))
 
         serial = str(FIRST_SERIAL + index)
         rectangle(paper, -0.47, -0.15, 0.94, 0.30, 0)
